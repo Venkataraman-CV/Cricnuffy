@@ -32,5 +32,9 @@ tests_male_json/
 data/
 datasets download/
 
-# Temporary local scripts
+# Temporary local scripts and downloaded archives
 _checklist_tmp.py
+gemini-skills-main.zip
+
+# Test-only database artifact
+tier1_test.db

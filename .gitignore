@@ -1,0 +1,36 @@
+# Python / local environment
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local tooling and IDE
+.idea/
+.tools/
+
+# Secrets and logs
+.env
+.env.*
+*.log
+
+# Documentation and diagrams
+*.md
+*.svg
+
+# Generated chart HTML
+charts/
+
+# Runtime caches and database backups
+semantic_cache.db
+*.db.bak
+*.db.pre-extras.bak
+
+# Raw match JSON (the compressed tests_male_json.zip is tracked)
+tests_male_json/
+
+# Downloaded source datasets
+data/
+datasets download/
+
+# Temporary local scripts
+_checklist_tmp.py

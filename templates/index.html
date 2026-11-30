@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cricnuffy</title>
+{% if result and result.chart_options %}
+<script src="{{ url_for('plotly_js') }}"></script>
+{% endif %}
+</head>
+<body>
+
+<h1>Cricnuffy</h1>
+
+<form method="post" action="{{ url_for('ask') }}">
+  <label for="question">Ask a question</label><br>
+  <textarea id="question" name="question" rows="3" cols="80">{{ question or '' }}</textarea><br>
+  <button type="submit">Ask</button>
+</form>
+
+{% if result %}
+<hr>
+
+{% if result.status == 'clarify' %}
+  <p>{{ result.message }}</p>
+  <form method="post" action="{{ url_for('ask') }}">
+    <input type="hidden" name="question" value="{{ question }}">
+    <label for="clarification">Your answer</label>
+    <input id="clarification" type="text" name="clarification" size="60">
+    <button type="submit">Continue</button>
+  </form>
+
+{% elif result.status == 'error' %}
+  <p><strong>Error:</strong> {{ result.message }}</p>
+
+{% else %}
+  {% if result.answer_type == 'text' %}
+    <p>{{ result.sentence or result.plan.value }}</p>
+  {% else %}
+
+    {% if result.answer_type == 'chart' %}
+      {% if result.chart_options %}
+        <div id="chart"></div>
+        <p>
+          {% for type in result.chart_options %}
+          <button type="button" onclick="showChart('{{ type }}')">{{ type | capitalize }}</button>
+          {% endfor %}
+          <button type="button" onclick="showChart('table')">Table</button>
+        </p>
+      {% else %}
+        <p>{{ result.message }}</p>
+      {% endif %}
+      <h2>Data</h2>
+    {% endif %}
+
+    <table border="1">
+      <thead>
+        <tr>
+          {% for col in result.table_columns %}
+          <th>{{ col }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in result.rows %}
+        <tr>
+          {% for col in result.table_columns %}
+          {% set i = result.columns.index(col) %}
+          <td>{{ '' if row[i] is none else row[i] }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+
+  {% if result.sql %}
+  <details>
+    <summary>SQL that ran</summary>
+    <pre>{{ result.sql }}</pre>
+  </details>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('ask') }}">
+    <input type="hidden" name="question" value="{{ question }}">
+    <label for="correction">This looks wrong — what should change?</label>
+    <input id="correction" type="text" name="correction" size="60">
+    <button type="submit">Rerun with correction</button>
+  </form>
+{% endif %}
+
+{% endif %}
+
+{% if result and result.chart_options %}
+<script>
+const CHART_OPTIONS = {{ result.chart_options | tojson }};
+
+function showChart(type) {
+  const chart = document.getElementById("chart");
+  if (type === "table") {
+    chart.hidden = true;
+    return;
+  }
+  chart.hidden = false;
+  const fig = JSON.parse(CHART_OPTIONS[type]);
+  Plotly.newPlot(chart, fig.data, fig.layout, {responsive: true});
+}
+
+showChart({{ result.chart_type | tojson }});
+</script>
+{% endif %}
+
+</body>
+</html>

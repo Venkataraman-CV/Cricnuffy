@@ -58,6 +58,7 @@ The app reads exactly one database (`cricket.db`) and never writes to disk while
 
 ## Architecture
 
+````markdown
 ```mermaid
 graph TD
     Browser[Browser] -->|POST /ask| Flask[Flask app — app.py]
@@ -80,6 +81,7 @@ graph TD
     Flask --> Templates[templates/index.html — pixel-art UI]
     Templates -->|GET /plotly.min.js| Flask
 ```
+````
 
 **Data flow.** A question hits `Flask → pipeline.answer_question`. The query planner (`llm_call_1`) turns it into SQL plus optional post-processing steps. `dbconn` runs that SQL read-only against `cricket.db`. Any post-processing (rolling averages, streaks, conversion rates, etc.) runs via `call1_pp` over `stats_funcs`. The output planner (`llm_call_2`) then chooses text / table / chart and picks axes. For charts, `chart_renderer` builds Plotly figures served client-side; Flask renders `templates/index.html`, which redraws the chart when you switch between bar / line / scatter.
 

@@ -11,6 +11,7 @@ __pycache__/
 # Secrets and logs
 .env
 .env.*
+!.env.example
 *.log
 
 # Documentation and diagrams

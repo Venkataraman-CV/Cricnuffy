@@ -1,0 +1,8 @@
+Pixel typefaces used by Cricnuffy, both under the SIL Open Font License 1.1.
+
+  pixelify-sans.woff2    Pixelify Sans, by Anja Pichler. OFL 1.1.
+  press-start-2p.woff2   Press Start 2P, by CodeMan38. OFL 1.1.
+
+Source: Google Fonts (https://fonts.google.com). The OFL permits bundling and
+self-hosting; the fonts are unmodified. Full licence text:
+https://openfontlicense.org/open-font-license-official-text/

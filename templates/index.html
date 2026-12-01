@@ -2,110 +2,365 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Cricnuffy</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cricnuffy — Test cricket statistics</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 {% if result and result.chart_options %}
 <script src="{{ url_for('plotly_js') }}"></script>
 {% endif %}
 </head>
 <body>
+<div class="page">
 
-<h1>Cricnuffy</h1>
+<header class="masthead">
+  <p class="masthead__overline">A Test cricket statistics site</p>
+  <h1 class="masthead__title">
+    <span class="visually-hidden">Cricnuffy</span>
+    <span class="flipboard" aria-hidden="true" data-word="CRICNUFFY">Cricnuffy</span>
+  </h1>
+  <p class="masthead__sub">Career records and innings-by-innings figures, drawn from the match archive.</p>
+  <p class="masthead__ornament" aria-hidden="true">&#10086;</p>
+</header>
 
-<form method="post" action="{{ url_for('ask') }}">
-  <label for="question">Ask a question</label><br>
-  <textarea id="question" name="question" rows="3" cols="80">{{ question or '' }}</textarea><br>
-  <button type="submit">Ask</button>
-</form>
+<main>
+  <section class="query panel">
+    <h2 class="section-label">Query</h2>
+    <form class="query__form" method="post" action="{{ url_for('ask') }}">
+      <label class="visually-hidden" for="question">Ask a question</label>
+      <textarea id="question" name="question" rows="2" placeholder="e.g. Don Bradman's career Test batting average">{{ question or '' }}</textarea>
+      <div class="query__actions">
+        <span class="query__hint">Plain English. One question at a time.</span>
+        <button type="submit" class="button--primary">Ask</button>
+      </div>
+    </form>
+  </section>
 
-{% if result %}
-<hr>
+  <section class="loader" id="loader" aria-live="polite" aria-busy="false" hidden>
+    <svg class="batsman" viewBox="0 0 32 29" role="img" aria-label="A batsman taking guard">
+      <g class="batsman__body" data-batsman="body"></g>
+      <g class="batsman__bat" data-batsman="bat"></g>
+    </svg>
+    <p class="loader__text">
+      <span class="loader__title">Fetching the figures</span>
+      <span class="loader__hint">Reading the match archive. This takes a few seconds.</span>
+    </p>
+  </section>
 
-{% if result.status == 'clarify' %}
-  <p>{{ result.message }}</p>
-  <form method="post" action="{{ url_for('ask') }}">
-    <input type="hidden" name="question" value="{{ question }}">
-    <label for="clarification">Your answer</label>
-    <input id="clarification" type="text" name="clarification" size="60">
-    <button type="submit">Continue</button>
-  </form>
+  {% if result %}
+  <section class="result">
+    <h2 class="section-label">Answer</h2>
 
-{% elif result.status == 'error' %}
-  <p><strong>Error:</strong> {{ result.message }}</p>
-
-{% else %}
-  {% if result.answer_type == 'text' %}
-    <p>{{ result.sentence or result.plan.value }}</p>
-  {% else %}
-
-    {% if result.answer_type == 'chart' %}
-      {% if result.chart_options %}
-        <div id="chart"></div>
-        <p>
-          {% for type in result.chart_options %}
-          <button type="button" onclick="showChart('{{ type }}')">{{ type | capitalize }}</button>
-          {% endfor %}
-          <button type="button" onclick="showChart('table')">Table</button>
-        </p>
-      {% else %}
+    {% if result.status == 'clarify' %}
+      <div class="notice">
+        <span class="notice__label">A question first</span>
         <p>{{ result.message }}</p>
+        <form method="post" action="{{ url_for('ask') }}">
+          <input type="hidden" name="question" value="{{ question }}">
+          <label for="clarification">Your answer</label>
+          <input id="clarification" type="text" name="clarification" size="60">
+          <div><button type="submit">Continue</button></div>
+        </form>
+      </div>
+
+    {% elif result.status == 'error' %}
+      <div class="notice">
+        <span class="notice__label">Error</span>
+        <p>{{ result.message }}</p>
+      </div>
+
+    {% else %}
+      {% if result.answer_type == 'text' %}
+        <p class="answer">{{ result.sentence or result.plan.value }}</p>
+      {% else %}
+
+        {% if result.answer_type == 'chart' %}
+          {% if result.chart_options %}
+            <div class="chart">
+              <div class="chart__tabs" role="group" aria-label="Chart type">
+                {% for type in result.chart_options %}
+                <button type="button" class="tab" data-chart-type="{{ type }}" aria-pressed="false">{{ type | capitalize }}</button>
+                {% endfor %}
+              </div>
+              <div id="chart"></div>
+            </div>
+          {% else %}
+            <div class="notice">
+              <span class="notice__label">No chart</span>
+              <p>{{ result.message }}</p>
+            </div>
+          {% endif %}
+        {% endif %}
+
+        <h3 class="table-caption">The figures</h3>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                {% for col in result.table_columns %}
+                <th>{{ col }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in result.rows %}
+              <tr>
+                {% for col in result.table_columns %}
+                {% set i = result.columns.index(col) %}
+                <td>{{ '' if row[i] is none else row[i] }}</td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       {% endif %}
-      <h2>Data</h2>
+
+      {% if result.sql %}
+      <details class="sql">
+        <summary>The SQL that ran</summary>
+        <pre>{{ result.sql }}</pre>
+      </details>
+      {% endif %}
+
+      <form class="correction" method="post" action="{{ url_for('ask') }}">
+        <input type="hidden" name="question" value="{{ question }}">
+        <label for="correction">This looks wrong — what should change?</label>
+        <div class="correction__row">
+          <input id="correction" type="text" name="correction" size="60">
+          <button type="submit">Rerun with correction</button>
+        </div>
+      </form>
     {% endif %}
-
-    <table border="1">
-      <thead>
-        <tr>
-          {% for col in result.table_columns %}
-          <th>{{ col }}</th>
-          {% endfor %}
-        </tr>
-      </thead>
-      <tbody>
-        {% for row in result.rows %}
-        <tr>
-          {% for col in result.table_columns %}
-          {% set i = result.columns.index(col) %}
-          <td>{{ '' if row[i] is none else row[i] }}</td>
-          {% endfor %}
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  </section>
   {% endif %}
+</main>
 
-  {% if result.sql %}
-  <details>
-    <summary>SQL that ran</summary>
-    <pre>{{ result.sql }}</pre>
-  </details>
-  {% endif %}
+<footer class="colophon">
+  <span>Cricnuffy — Test cricket statistics</span>
+  <span>Compiled from the match archive.</span>
+</footer>
 
-  <form method="post" action="{{ url_for('ask') }}">
-    <input type="hidden" name="question" value="{{ question }}">
-    <label for="correction">This looks wrong — what should change?</label>
-    <input id="correction" type="text" name="correction" size="60">
-    <button type="submit">Rerun with correction</button>
-  </form>
-{% endif %}
+</div>
 
-{% endif %}
+<script>
+/* The loading figure: a batsman taking guard, drawn from a pixel map.
+   "k" is ink, "p" is the screen colour, "m" is maroon (the pads). */
+var BODY_ART = [
+"..................kkkk..........",
+".................kkkkkk.........",
+"................kkkkkkk.........",
+"................kpkpkpk.........",
+"................kpkpkpk.........",
+"................kpkpkpk.........",
+"............kkkkkpkpkpk.........",
+"................kkkkkkk.........",
+"................kkkkkk..........",
+"..............kkkkkkkkk.........",
+"...kkk........kkkkppkkk.........",
+"...kkk......kkkkkkppkkk.........",
+"...kkk......k..kkkppkkk.........",
+"...........kk..kkkppkkk.........",
+"...........k..kkkkkkkkk.........",
+"...............mmmmmmmm.........",
+"..............kkk..kkk..........",
+"..............kkk..kkk..........",
+"..............kkk..kkk..........",
+".............kkk....kkk.........",
+".............kkk....kkk.........",
+".............kkk....kkk.........",
+".............kkk....kkk.........",
+".............mmmmm..kkmmmmm.....",
+"............kmmmmm...kmmmmm.....",
+"............kmmmmm...kmmmmm.....",
+"............kmmmmm...kmmmmm.....",
+".............kkkkk....kkkkk.....",
+".k.k.k.k.k.k.k.k.k.k.k.k.k.k.k.."
+];
+
+var BAT_ART = [
+"................................",
+"................................",
+"................................",
+"................................",
+"................................",
+"................................",
+"................................",
+"................................",
+"................................",
+"................................",
+"................................",
+"................................",
+".............kk.................",
+".............kk.................",
+"............kk..................",
+"............kk..................",
+"...........kk...................",
+"........kkkkk...................",
+".......kkkkp....................",
+"......kkkkp.....................",
+".....kkkkp......................",
+"....kkkkp.......................",
+"...kkkkp........................",
+"..kkkkp.........................",
+".kkkkk..........................",
+"................................",
+"................................",
+"................................",
+"................................"
+];
+
+(function () {
+  var ns = "http://www.w3.org/2000/svg";
+  var layers = { body: BODY_ART, bat: BAT_ART };
+
+  document.querySelectorAll(".batsman").forEach(function (svg) {
+    Object.keys(layers).forEach(function (name) {
+      var group = svg.querySelector('[data-batsman="' + name + '"]');
+      if (!group) return;
+
+      layers[name].forEach(function (row, y) {
+        var start = 0;
+        var run = row.charAt(0);
+
+        function emit(end) {
+          if (run === "." || end === start) return;
+          var rect = document.createElementNS(ns, "rect");
+          rect.setAttribute("x", start);
+          rect.setAttribute("y", y);
+          rect.setAttribute("width", end - start);
+          rect.setAttribute("height", 1);
+          rect.setAttribute("class", "px-" + run);
+          group.appendChild(rect);
+        }
+
+        for (var x = 1; x <= row.length; x += 1) {
+          var ch = x < row.length ? row.charAt(x) : ".";
+          if (ch !== run) {
+            emit(x);
+            start = x;
+            run = ch;
+          }
+        }
+      });
+    });
+  });
+
+  var loader = document.getElementById("loader");
+  if (!loader) return;
+
+  document.querySelectorAll("form").forEach(function (form) {
+    form.addEventListener("submit", function () {
+      loader.hidden = false;
+      loader.setAttribute("aria-busy", "true");
+      var buttons = form.querySelectorAll("button");
+      // Disable after the submit event has been handled, so the browser does
+      // not treat the click as cancelled.
+      window.setTimeout(function () {
+        buttons.forEach(function (button) {
+          button.disabled = true;
+        });
+      }, 0);
+    });
+  });
+
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted) {
+      loader.hidden = true;
+      loader.setAttribute("aria-busy", "false");
+    }
+  });
+})();
+</script>
+
+<script>
+/* The masthead flaps from noise into the name, like a ground scoreboard. */
+(function () {
+  var board = document.querySelector(".flipboard");
+  if (!board) return;
+
+  var word = (board.getAttribute("data-word") || "").trim();
+  if (!word) return;
+
+  var glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  var canAnimate =
+    typeof board.animate === "function" &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var flaps = [];
+  board.textContent = "";
+
+  word.split("").forEach(function (letter) {
+    var flap = document.createElement("span");
+    flap.className = "flap";
+
+    var face = document.createElement("span");
+    face.className = "flap__face";
+    face.textContent = canAnimate
+      ? glyphs.charAt(Math.floor(Math.random() * glyphs.length))
+      : letter;
+
+    flap.appendChild(face);
+    board.appendChild(flap);
+    flaps.push({ face: face, letter: letter });
+  });
+
+  if (!canAnimate) return;
+
+  flaps.forEach(function (flap, index) {
+    var ticks = 5 + Math.floor(Math.random() * 5);
+    var flipped = 0;
+
+    function turn(ms) {
+      flap.face.animate(
+        [{ transform: "rotateX(-90deg)" }, { transform: "rotateX(0deg)" }],
+        { duration: ms, easing: "ease-out" }
+      );
+    }
+
+    function step() {
+      if (flipped < ticks) {
+        flap.face.textContent =
+          glyphs.charAt(Math.floor(Math.random() * glyphs.length));
+        turn(140);
+        flipped += 1;
+        window.setTimeout(step, 165);
+        return;
+      }
+      flap.face.textContent = flap.letter;
+      turn(280);
+    }
+
+    window.setTimeout(step, 100 + index * 105);
+  });
+})();
+</script>
 
 {% if result and result.chart_options %}
 <script>
 const CHART_OPTIONS = {{ result.chart_options | tojson }};
+const chartEl = document.getElementById("chart");
+const chartTabs = document.querySelectorAll(".tab[data-chart-type]");
 
 function showChart(type) {
-  const chart = document.getElementById("chart");
-  if (type === "table") {
-    chart.hidden = true;
-    return;
-  }
-  chart.hidden = false;
-  const fig = JSON.parse(CHART_OPTIONS[type]);
-  Plotly.newPlot(chart, fig.data, fig.layout, {responsive: true});
+  const figure = CHART_OPTIONS[type];
+  if (!figure) return;
+  const parsed = JSON.parse(figure);
+  Plotly.newPlot(chartEl, parsed.data, parsed.layout, {
+    responsive: true,
+    displayModeBar: false,
+  });
+  chartTabs.forEach(function (tab) {
+    tab.setAttribute("aria-pressed", String(tab.dataset.chartType === type));
+  });
 }
 
-showChart({{ result.chart_type | tojson }});
+chartTabs.forEach(function (tab) {
+  tab.addEventListener("click", function () {
+    showChart(tab.dataset.chartType);
+  });
+});
+
+showChart({{ (result.chart_type or (result.chart_options | first)) | tojson }});
 </script>
 {% endif %}
 

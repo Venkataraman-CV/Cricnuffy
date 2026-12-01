@@ -12,6 +12,76 @@ from llm_call_2_prototype import _normalize_result
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CHART_DIR = os.path.join(BASE_DIR, "charts")
 
+# The pixel palette. Kept in step with static/style.css.
+PAPER = "#f3e9cd"
+PAPER_LIGHT = "#fbf4de"
+PAPER_DEEP = "#e6d9b4"
+INK = "#241f19"
+INK_SOFT = "#5a5142"
+RULE_SOFT = "#d3c4a0"
+GREEN = "#1d3b2a"
+MAROON = "#6a1f26"
+GOLD = "#a8822f"
+UI_FONT = '"Pixelify Sans", "DejaVu Sans Mono", monospace'
+
+# Plotly ships a modern dashboard look; this flattens it to a ruled scorecard.
+PRINT_TEMPLATE = go.layout.Template(
+    layout=go.Layout(
+        paper_bgcolor=PAPER_LIGHT,
+        plot_bgcolor=PAPER_LIGHT,
+        colorway=[MAROON, GREEN, "#4b4638", GOLD],
+        font={"family": UI_FONT, "size": 13, "color": INK},
+        title={
+            "font": {"family": UI_FONT, "size": 17, "color": INK},
+            "x": 0,
+            "xanchor": "left",
+            "pad": {"b": 12},
+        },
+        legend={
+            "bgcolor": "rgba(0,0,0,0)",
+            "borderwidth": 0,
+            "font": {"family": UI_FONT, "size": 12, "color": INK_SOFT},
+        },
+        hoverlabel={
+            "bgcolor": PAPER_LIGHT,
+            "bordercolor": INK,
+            "font": {"family": UI_FONT, "size": 12, "color": INK},
+        },
+        xaxis={
+            "showline": True,
+            "linecolor": INK,
+            "linewidth": 2,
+            "mirror": False,
+            "ticks": "outside",
+            "ticklen": 4,
+            "tickcolor": INK,
+            "gridcolor": RULE_SOFT,
+            "gridwidth": 1,
+            "griddash": "dot",
+            "zeroline": False,
+            "tickfont": {"family": UI_FONT, "size": 11, "color": INK_SOFT},
+            "title": {"font": {"family": UI_FONT, "size": 12, "color": MAROON}},
+        },
+        yaxis={
+            "showline": True,
+            "linecolor": INK,
+            "linewidth": 2,
+            "mirror": False,
+            "ticks": "outside",
+            "ticklen": 4,
+            "tickcolor": INK,
+            "gridcolor": RULE_SOFT,
+            "gridwidth": 1,
+            "griddash": "dot",
+            "zeroline": False,
+            "tickfont": {"family": UI_FONT, "size": 11, "color": INK_SOFT},
+            "title": {"font": {"family": UI_FONT, "size": 12, "color": MAROON}},
+        },
+        bargap=0.38,
+        margin={"t": 64, "l": 64, "r": 28, "b": 100},
+    )
+)
+
 
 def _sort_rows(plan, columns, rows):
     """Apply the planner's sort to the rows (rankings by y, series by x)."""
@@ -64,7 +134,15 @@ def build_figure(plan, columns, rows):
     y_values = [row[y_index] for row in rows]
 
     if plan.chart_type == "line":
-        trace = go.Scatter(x=x_values, y=y_values, mode="lines+markers", name=plan.y)
+        trace = go.Scatter(
+            x=x_values,
+            y=y_values,
+            mode="lines+markers",
+            line={"color": MAROON, "width": 2},
+            marker={"color": MAROON, "size": 5},
+            hovertemplate=f"{plan.x}: %{{x}}<br>{plan.y}: %{{y}}<extra></extra>",
+            name=plan.y,
+        )
     elif plan.chart_type == "scatter":
         labels = _point_labels(columns, rows, plan)
         # On-point text labels only for a readable number of points;
@@ -76,8 +154,14 @@ def build_figure(plan, columns, rows):
             mode="markers+text" if show_text else "markers",
             text=labels if show_text else None,
             textposition="top center",
+            textfont={"family": UI_FONT, "size": 10, "color": INK_SOFT},
             cliponaxis=False,
             customdata=labels,
+            marker={
+                "color": MAROON,
+                "size": 7,
+                "line": {"color": INK, "width": 1},
+            },
             hovertemplate=(
                 ("%{customdata}<br>" if labels is not None else "")
                 + f"{plan.x}: %{{x}}<br>{plan.y}: %{{y}}<extra></extra>"
@@ -85,15 +169,24 @@ def build_figure(plan, columns, rows):
             name=plan.y,
         )
     else:
-        trace = go.Bar(x=x_values, y=y_values, name=plan.y)
+        trace = go.Bar(
+            x=x_values,
+            y=y_values,
+            marker={"color": MAROON, "line": {"color": INK, "width": 1}},
+            hovertemplate=f"{plan.x}: %{{x}}<br>{plan.y}: %{{y}}<extra></extra>",
+            name=plan.y,
+        )
 
     fig = go.Figure(trace)
     fig.update_layout(
         title=plan.title or f"{plan.y} by {plan.x}",
         xaxis_title=plan.x,
         yaxis_title=plan.y,
-        template="plotly_white",
-        margin={"t": 70, "l": 70, "r": 30, "b": 110},
+        template=PRINT_TEMPLATE,
+        # The axis title and chart title already name the single series;
+        # a legend box would only add dashboard clutter.
+        showlegend=False,
+        margin={"t": 64, "l": 64, "r": 28, "b": 100},
     )
     if plan.chart_type == "bar" and len(x_values) > 6:
         fig.update_xaxes(tickangle=-45)
@@ -188,7 +281,12 @@ def render_html(plan, columns, rows, out_dir=CHART_DIR):
     path = os.path.join(out_dir, _slug(plan) + ".html")
 
     # "directory" writes plotly.min.js once next to the charts instead of into every file
-    chart_div = fig.to_html(full_html=False, include_plotlyjs="directory", div_id="chart")
+    chart_div = fig.to_html(
+        full_html=False,
+        include_plotlyjs="directory",
+        div_id="chart",
+        config={"displayModeBar": False, "responsive": True},
+    )
     title = html.escape(plan.title or f"{plan.y} by {plan.x}")
     document = f"""<!DOCTYPE html>
 <html lang="en">
@@ -196,19 +294,39 @@ def render_html(plan, columns, rows, out_dir=CHART_DIR):
 <meta charset="utf-8">
 <title>{title}</title>
 <style>
-  body {{ font-family: system-ui, sans-serif; margin: 24px; color: #1f2933; }}
-  h1 {{ font-size: 1.3rem; }}
-  table.data {{ border-collapse: collapse; margin-top: 28px; font-size: 0.85rem; }}
-  table.data th, table.data td {{ border: 1px solid #d9e2ec; padding: 4px 10px; text-align: right; }}
-  table.data th {{ background: #f0f4f8; }}
+  @font-face {{ font-family: "Pixelify Sans"; font-weight: 400 700; font-display: swap;
+               src: url("../static/fonts/pixelify-sans.woff2") format("woff2"); }}
+  @font-face {{ font-family: "Press Start 2P"; font-weight: 400; font-display: swap;
+               src: url("../static/fonts/press-start-2p.woff2") format("woff2"); }}
+  body {{ margin: 0; border-top: 8px solid {GREEN}; background: {PAPER};
+         color: {INK}; font-family: {UI_FONT}; }}
+  .sheet {{ max-width: 900px; margin: 0 auto; padding: 40px 32px 64px; }}
+  h1 {{ margin: 0 0 8px; padding-bottom: 20px; border-bottom: 4px solid {MAROON};
+        font-size: 1.8rem; font-weight: 600; }}
+  h2 {{ margin: 40px 0 10px; color: {MAROON}; font-family: "Press Start 2P", monospace;
+        font-size: 0.6rem; letter-spacing: 0.04em; text-transform: uppercase; }}
+  #chart {{ border: 3px solid {INK}; box-shadow: 6px 6px 0 {MAROON}; }}
+  table.data {{ width: 100%; background: {PAPER_LIGHT}; border: 3px solid {INK};
+               border-collapse: collapse; font-size: 1rem;
+               box-shadow: 6px 6px 0 {MAROON};
+               font-variant-numeric: lining-nums tabular-nums; }}
+  table.data th {{ padding: 10px 10px 7px; color: {PAPER_LIGHT}; background: {MAROON};
+                  font-family: "Press Start 2P", monospace; font-size: 0.5rem;
+                  letter-spacing: 0.02em; line-height: 1.7; text-align: right;
+                  text-transform: uppercase; white-space: nowrap; }}
+  table.data td {{ padding: 8px 10px; border-bottom: 2px solid {RULE_SOFT}; text-align: right; }}
   table.data th:first-child, table.data td:first-child {{ text-align: left; }}
+  table.data tbody tr:nth-child(even) {{ background: {PAPER_DEEP}; }}
+  table.data tr:last-child td {{ border-bottom: 3px solid {INK}; }}
 </style>
 </head>
 <body>
+<div class="sheet">
 <h1>{title}</h1>
 {chart_div}
-<h2 style="font-size:1rem;margin-top:32px;">Data</h2>
+<h2>The figures</h2>
 {_table_html(columns, rows)}
+</div>
 </body>
 </html>
 """

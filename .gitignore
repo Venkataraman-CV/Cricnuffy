@@ -25,8 +25,12 @@ semantic_cache.db
 *.db.bak
 *.db.pre-extras.bak
 
-# Raw match JSON (the compressed tests_male_json.zip is tracked)
+# Raw match JSON
 tests_male_json/
+tests_male_json.zip
+
+# Downloaded player API dumps (contains an API key)
+players_info.json
 
 # Downloaded source datasets
 data/

@@ -1,15 +1,14 @@
 import json
-import os
 import sys
 
 import call1_pp
 import chart_renderer
+import config
+import dbconn
 import llm_call_1_prototype as llm
 import llm_call_2_prototype as output_planner
-import dbconn
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, "cricket.db")
+DB_PATH = config.DB_PATH
 
 
 def _is_number(value):

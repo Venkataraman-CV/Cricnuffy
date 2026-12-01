@@ -7,10 +7,11 @@ import json
 import plotly.graph_objects as go
 import plotly.utils
 
+import config
 from llm_call_2_prototype import _normalize_result
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-CHART_DIR = os.path.join(BASE_DIR, "charts")
+CHART_DIR = config.CHART_DIR
 
 # The pixel palette. Kept in step with static/style.css.
 PAPER = "#f3e9cd"
@@ -256,9 +257,14 @@ def _table_html(columns, rows):
 
 
 def ensure_plotly_js(out_dir):
-    """Write plotly.min.js next to the charts once, so each HTML file stays small."""
+    """Write plotly.min.js next to the charts once, so each HTML file stays small.
+
+    Only the CLI chart writer needs this; the web app serves the same bundle
+    from memory.
+    """
     path = os.path.join(out_dir, "plotly.min.js")
     if not os.path.exists(path):
+        os.makedirs(out_dir, exist_ok=True)
         from plotly.offline import get_plotlyjs
 
         with open(path, "w", encoding="utf-8") as f:

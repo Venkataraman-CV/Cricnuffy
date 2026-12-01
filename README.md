@@ -112,6 +112,9 @@ All settings come from the environment, with sensible defaults shown in `.env.ex
 | `HOST` | `127.0.0.1` | Bind address |
 | `PORT` | `5000` | Port to listen on |
 | `CRICNUFFY_DEBUG` | `0` | Flask debug mode (`1`/`true`/`yes` to enable) |
+| `RATELIMIT_ENABLED` | `1` | IP-based rate limiting on `/ask` (`1`/`true`/`yes` to enable) |
+| `RATELIMIT_MAX` | `30` | Max questions per IP per window |
+| `RATELIMIT_WINDOW` | `60` | Window length in seconds |
 
 Create `.env` from `.env.example` and set at least `GEMINI_API_KEY`.
 

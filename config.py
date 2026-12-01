@@ -26,6 +26,16 @@ HOST = os.environ.get("HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", "5000"))
 DEBUG = os.environ.get("CRICNUFFY_DEBUG", "").strip().lower() in {"1", "true", "yes"}
 
+# Rate limiting for the /ask endpoint (IP-based, in-memory sliding window).
+# Disabled when running behind a proxy where all requests share one IP.
+RATELIMIT_ENABLED = os.environ.get("RATELIMIT_ENABLED", "1").strip().lower() in {
+    "1",
+    "true",
+    "yes",
+}
+RATELIMIT_MAX = int(os.environ.get("RATELIMIT_MAX", "30"))
+RATELIMIT_WINDOW = int(os.environ.get("RATELIMIT_WINDOW", "60"))
+
 
 def require_database():
     """Fail loudly at startup when the database is missing, not on first ask."""

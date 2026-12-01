@@ -1,9 +1,32 @@
-from flask import Flask, Response, render_template, request
+import time
+from collections import defaultdict
+
+from flask import Flask, Response, abort, render_template, request
 
 import config
 import pipeline
 
 _plotly_js = None
+
+
+class _RateLimiter:
+    """Simple in-memory IP-based rate limiter with a sliding window."""
+
+    def __init__(self, max_requests, window_seconds):
+        self.max_requests = max_requests
+        self.window_seconds = window_seconds
+        self._hits = defaultdict(list)
+
+    def allowed(self, key):
+        now = time.time()
+        cutoff = now - self.window_seconds
+        hits = [t for t in self._hits[key] if t > cutoff]
+        if len(hits) >= self.max_requests:
+            self._hits[key] = hits
+            return False
+        hits.append(now)
+        self._hits[key] = hits
+        return True
 
 
 def _plotly_bundle():
@@ -23,6 +46,29 @@ def _plotly_bundle():
 def create_app():
     app = Flask(__name__)
     config.require_database()
+
+    limiter = _RateLimiter(config.RATELIMIT_MAX, config.RATELIMIT_WINDOW)
+
+    @app.before_request
+    def _enforce_rate_limit():
+        if not config.RATELIMIT_ENABLED:
+            return
+        if request.path == "/ask" and request.method == "POST":
+            if not limiter.allowed(request.remote_addr or "unknown"):
+                abort(
+                    429,
+                    "Too many questions. Please wait a moment and try again.",
+                )
+
+    @app.errorhandler(429)
+    def _rate_limited(error):
+        return (
+            "<h3>Too many requests</h3>"
+            f"<p>{error.description}</p>"
+            "<p><a href='/'>Back to the query page</a></p>",
+            429,
+            {"Content-Type": "text/html"},
+        )
 
     @app.get("/")
     def index():

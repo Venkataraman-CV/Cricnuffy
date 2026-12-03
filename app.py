@@ -1,9 +1,10 @@
 import time
 from collections import defaultdict
 
-from flask import Flask, Response, abort, render_template, request
+from flask import Flask, Response, abort, render_template, request, jsonify
 
 import config
+import dbconn
 import pipeline
 
 _plotly_js = None
@@ -69,6 +70,18 @@ def create_app():
             429,
             {"Content-Type": "text/html"},
         )
+
+    @app.get("/health")
+    def health():
+        """Health check endpoint that verifies the Turso database is reachable."""
+        try:
+            columns, rows = dbconn.run_sql("SELECT 1 AS ok", config.TURSO_DB_URL, config.TURSO_AUTH_TOKEN)
+            ok = rows and rows[0][0] == 1
+            if ok:
+                return jsonify(status="healthy"), 200
+            return jsonify(status="unhealthy", message="Unexpected response from database"), 500
+        except Exception as e:  # never expose tracebacks; just report unhealthy
+            return jsonify(status="unhealthy", message=str(e)), 500
 
     @app.get("/")
     def index():

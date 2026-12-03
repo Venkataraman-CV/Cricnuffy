@@ -27,9 +27,11 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# Copy the example env file and add your Gemini key
+# Copy the example env file and add your Gemini key and Turso credentials
 cp .env.example .env
 # edit .env and set GEMINI_API_KEY=your_key
+# TURSO_DB_URL=libsql://your-db.turso.io
+# TURSO_AUTH_TOKEN=your_token
 
 # Run the app
 python app.py
@@ -51,10 +53,11 @@ See the `wsgi.py` docstring for the exact command.
 |------|---------|---------|
 | 1 | `cp .env.example .env` | Create your local env file |
 | 2 | Edit `.env`, set `GEMINI_API_KEY` | Required — both LLM calls use Gemini |
+| 2b | Edit `.env`, set `TURSO_DB_URL` and `TURSO_AUTH_TOKEN` | Required — the app reads the Turso database |
 | 3 | `source .venv/bin/activate && pip install -r requirements.txt` | Install runtime dependencies |
 | 4 | `python app.py` | Start the Flask dev server on `localhost:5000` |
 
-The app reads exactly one database (`cricket.db`) and never writes to disk while running, so a deployment only needs the code, the `static/` and `templates/` folders, `cricket.db`, and `GEMINI_API_KEY`.
+The app reads exactly one database (hosted on Turso) and never writes to disk while running, so a deployment only needs the code, the `static/` and `templates/` folders, `GEMINI_API_KEY`, `TURSO_DB_URL` and `TURSO_AUTH_TOKEN`.
 
 ## Architecture
 
@@ -107,7 +110,8 @@ All settings come from the environment, with sensible defaults shown in `.env.ex
 | Variable | Default | Meaning |
 |----------|---------|---------|
 | `GEMINI_API_KEY` | *(required)* | Gemini API key used by both LLM calls |
-| `CRICNUFFY_DB` | `cricket.db` | Path to the read-only match archive |
+| `TURSO_DB_URL` | *(required)* | Turso database URL (`libsql://` or `https://`; WebSocket URLs are converted) |
+| `TURSO_AUTH_TOKEN` | *(required)* | Turso auth token for that database |
 | `CRICNUFFY_CHART_DIR` | `charts/` | Where CLI chart writes land (web app never writes here) |
 | `HOST` | `127.0.0.1` | Bind address |
 | `PORT` | `5000` | Port to listen on |
@@ -116,13 +120,13 @@ All settings come from the environment, with sensible defaults shown in `.env.ex
 | `RATELIMIT_MAX` | `30` | Max questions per IP per window |
 | `RATELIMIT_WINDOW` | `60` | Window length in seconds |
 
-Create `.env` from `.env.example` and set at least `GEMINI_API_KEY`.
+Create `.env` from `.env.example` and set `GEMINI_API_KEY`, `TURSO_DB_URL` and `TURSO_AUTH_TOKEN`.
 
 ## Improvements
 
 Recent work has hardened and restyled the site:
 
-- **Read-only database by default** — `dbconn.py` opens `cricket.db` with `mode=ro`, so LLM-generated SQL can never alter the archive (`config.py:require_database` fails loudly at startup if the DB is missing rather than on the first ask).
+- **Read-only by default** — `dbconn.run_sql` refuses anything that is not a single `SELECT`/`WITH` statement before it reaches Turso, so LLM-generated SQL cannot alter the archive (`config.py:require_database` fails loudly at startup if the database settings are missing rather than on the first ask).
 - **Two-model pipeline** — query planning (`llm_call_1`) and output planning (`llm_call_2`) are separate, with SQL retry (up to 3 attempts) and plan repair so bad column names or unchartable axes degrade gracefully to a table.
 - **Pixel-art restyle** — `templates/index.html` and `static/style.css` use a cream-paper / maroon / dark-green palette with hard offset shadows, a flapping scoreboard masthead, and a batsman-taking-guard loader drawn from a pixel map.
 - **Chart switching** — results can be viewed as bar / line / scatter client-side via Plotly, served from memory so nothing is written to disk during a request.

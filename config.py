@@ -9,11 +9,25 @@ import os
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-# Turso (libSQL) database URL. Defaults to the Cricnuffy production database.
-TURSO_DB_URL = os.environ.get(
-    "TURSO_DB_URL",
-    "libsql://cricket-venkatcv.aws-ap-south-1.turso.io",
-)
+
+def _http_url(url):
+    """Turn a Turso libsql/ws URL into its HTTP endpoint.
+
+    The libsql client dials libsql:// and ws:// URLs as WebSockets, and the
+    WebSocket handshake to Turso is rejected (HTTP 400), while plain HTTPS
+    serves the same queries. Since the app only reads, HTTPS is used.
+    """
+    if not url:
+        return url
+    for scheme in ("libsql://", "ws://", "wss://"):
+        if url.startswith(scheme):
+            return "https://" + url[len(scheme):]
+    return url
+
+
+# Turso (libSQL) database URL. Required; there is no built-in default, so no
+# deployment (or database) is baked into the code. See .env.example.
+TURSO_DB_URL = _http_url(os.environ.get("TURSO_DB_URL"))
 TURSO_AUTH_TOKEN = os.environ.get("TURSO_AUTH_TOKEN")
 
 # Where `python chart_renderer.py`-style CLI runs write standalone chart pages.
@@ -42,7 +56,8 @@ def require_database():
     """Fail loudly at startup when the Turso database cannot be reached."""
     if not TURSO_DB_URL:
         raise RuntimeError(
-            "TURSO_DB_URL is not set. Set it to your libsql:// Turso URL."
+            "TURSO_DB_URL is not set. Set it to your Turso database URL "
+            "(libsql:// or https://)."
         )
     if not TURSO_AUTH_TOKEN:
         raise RuntimeError(

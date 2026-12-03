@@ -59,7 +59,7 @@ def ask(question, systemprompt_path=DEFAULT_SYSTEMPROMPT, sql_error=None):
     for attempt in range(max_retries):
         try:
             response = client.models.generate_content(
-                model="gemini-3.1-flash-lite",
+                model="gemini-3.5-flash-lite",
                 contents=contents,
                 config={
                     "response_mime_type": "application/json",

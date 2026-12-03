@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from llm_call_1_prototype import get_client
 
-MODEL = "gemini-3.1-flash-lite"
+MODEL = "gemini-3.5-flash-lite"
 MAX_SAMPLE_ROWS = 5
 DEFAULT_SYSTEMPROMPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "systemprompt2.txt")
 

@@ -8,7 +8,8 @@ import dbconn
 import llm_call_1_prototype as llm
 import llm_call_2_prototype as output_planner
 
-DB_PATH = config.DB_PATH
+TURSO_DB_URL = config.TURSO_DB_URL
+TURSO_AUTH_TOKEN = config.TURSO_AUTH_TOKEN
 
 
 def _is_number(value):
@@ -110,7 +111,7 @@ def answer_question(user_question):
 
         result["sql"] = query_plan.sql
         try:
-            columns, rows = dbconn.run_sql(query_plan.sql, DB_PATH)
+            columns, rows = dbconn.run_sql(query_plan.sql, TURSO_DB_URL, TURSO_AUTH_TOKEN)
             break
         except Exception as e:
             sql_error = str(e)

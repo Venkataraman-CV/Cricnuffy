@@ -263,7 +263,8 @@ if __name__ == "__main__":
     import config
     import dbconn
 
-    DB_PATH = config.DB_PATH
+    TURSO_DB_URL = config.TURSO_DB_URL
+    TURSO_AUTH_TOKEN = config.TURSO_AUTH_TOKEN
 
     # Sample results that exercise each answer type.
     samples = [
@@ -295,7 +296,7 @@ if __name__ == "__main__":
     for question, sql in samples:
         print("=" * 60)
         print("Q:", question)
-        columns, rows = dbconn.run_sql(sql, DB_PATH)
+        columns, rows = dbconn.run_sql(sql, TURSO_DB_URL, TURSO_AUTH_TOKEN)
         print(f"result: {len(rows)} row(s) {columns}")
         plan = ask(question, columns, rows)
         print(describe(plan))

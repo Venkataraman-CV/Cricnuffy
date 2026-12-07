@@ -1,17 +1,16 @@
 # Cricnuffy
 
-Cricnuffy is a pixel-art Test cricket statistics site: you ask a question in plain English and it answers with a table, chart, or sentence drawn from a ball-by-ball match archive in SQLite. Unlike a dashboard of pre-computed leaderboards, every answer is computed on the fly — a language model writes the SQL, runs it read-only against `cricket.db`, and a second model decides how to present the result.
+Cricnuffy cricket statistics site: you ask a question in plain English and it answers with a table, chart, or sentence drawn from a ball-by-ball archive. Unlike a dashboard of pre-computed leaderboards; based on the query every answer is computed on the fly where a language model writes the SQL, runs it read-only against a database, and a second layer of model decides how to present the result.
 
-Ask things like "Don Bradman's career Test batting average" or "Steven Smith's runs in his last 8 Test innings" and get back figures plus the SQL that produced them, with a correction form to steer a rerun when something looks off.
+Ask things like "Shivnarine Chanderpaul's career Test batting average" or "Steven Smith's runs in his last 8 Test innings" and get back figures plus the SQL that produced them, with a correction form to steer a rerun when something looks off.
 
 ## Features
 
-- **Natural-language queries** — type a cricket question in plain English; no SQL required
-- **Three answer shapes** — text, data table, or interactive chart (bar / line / scatter), chosen automatically
-- **Read-only archive** — the database is opened `mode=ro`; generated SQL can never modify the match archive
-- **Correction loop** — tell the app what to change and it reruns the query with your feedback
-- **Pixel-art interface** — blocky borders, hard offset shadows, a batsman-taking-guard loader, and a flapping scoreboard masthead
-- **Deployment-ready** — Flask dev server or `gunicorn` via `wsgi.py`, configured entirely through environment variables
+- **Natural-language queries** - type a cricket question or a required stat in plain English.
+- **Three answer shapes** - text, data table, or interactive chart (bar / line / scatter), chosen automatically
+- **Read-only archive** - the database is opened `mode=ro`; generated SQL can never modify the match archive
+- **Correction loop** - tell the app what to change and it reruns the query with your feedback
+- **Deployment-ready** - Flask dev server or `gunicorn` via `wsgi.py`, configured entirely through environment variables
 
 ## Quick Start
 
@@ -52,8 +51,8 @@ See the `wsgi.py` docstring for the exact command.
 | Step | Command | Purpose |
 |------|---------|---------|
 | 1 | `cp .env.example .env` | Create your local env file |
-| 2 | Edit `.env`, set `GEMINI_API_KEY` | Required — both LLM calls use Gemini |
-| 2b | Edit `.env`, set `TURSO_DB_URL` and `TURSO_AUTH_TOKEN` | Required — the app reads the Turso database |
+| 2 | Edit `.env`, set `GEMINI_API_KEY` | Required - both LLM calls use Gemini |
+| 2b | Edit `.env`, set `TURSO_DB_URL` and `TURSO_AUTH_TOKEN` | Required - the app reads the Turso database |
 | 3 | `source .venv/bin/activate && pip install -r requirements.txt` | Install runtime dependencies |
 | 4 | `python app.py` | Start the Flask dev server on `localhost:5000` |
 
@@ -63,24 +62,24 @@ The app reads exactly one database (hosted on Turso) and never writes to disk wh
 
 ```mermaid
 graph TD
-    Browser[Browser] -->|POST /ask| Flask[Flask app — app.py]
-    Flask --> Config[config.py — DB_PATH, HOST, PORT, debug]
-    Flask --> Pipeline[pipeline.py — answer_question]
+    Browser[Browser] -->|POST /ask| Flask[Flask app - app.py]
+    Flask --> Config[config.py - DB_PATH, HOST, PORT, debug]
+    Flask --> Pipeline[pipeline.py - answer_question]
 
     subgraph "Two LLM calls (Gemini)"
-      Pipeline --> QP[llm_call_1_prototype — SQL query plan]
-      Pipeline --> OP[llm_call_2_prototype — output plan: text/table/chart]
+      Pipeline --> QP[llm_call_1_prototype - SQL query plan]
+      Pipeline --> OP[llm_call_2_prototype - output plan: text/table/chart]
     end
 
     QP --> SQL[SQL text]
-    SQL --> DB[dbconn.py — read-only SQL on cricket.db]
-    DB --> PP[call1_pp.py — post-processing stats functions]
+    SQL --> DB[dbconn.py - read-only SQL on cricket.db]
+    DB --> PP[call1_pp.py - post-processing stats functions]
     PP --> OP
-    OP --> Chart[chart_renderer.py — Plotly figures]
+    OP --> Chart[chart_renderer.py - Plotly figures]
 
     Pipeline --> Result[result dict: status, rows, chart_options, sql]
     Result --> Flask
-    Flask --> Templates[templates/index.html — pixel-art UI]
+    Flask --> Templates[templates/index.html - pixel-art UI]
     Templates -->|GET /plotly.min.js| Flask
 ```
 
@@ -126,21 +125,21 @@ Create `.env` from `.env.example` and set `GEMINI_API_KEY`, `TURSO_DB_URL` and `
 
 Recent work has hardened and restyled the site:
 
-- **Read-only by default** — `dbconn.run_sql` refuses anything that is not a single `SELECT`/`WITH` statement before it reaches Turso, so LLM-generated SQL cannot alter the archive (`config.py:require_database` fails loudly at startup if the database settings are missing rather than on the first ask).
-- **Two-model pipeline** — query planning (`llm_call_1`) and output planning (`llm_call_2`) are separate, with SQL retry (up to 3 attempts) and plan repair so bad column names or unchartable axes degrade gracefully to a table.
-- **Pixel-art restyle** — `templates/index.html` and `static/style.css` use a cream-paper / maroon / dark-green palette with hard offset shadows, a flapping scoreboard masthead, and a batsman-taking-guard loader drawn from a pixel map.
-- **Chart switching** — results can be viewed as bar / line / scatter client-side via Plotly, served from memory so nothing is written to disk during a request.
-- **Untracked build clutter** — raw match JSON, player API dumps, tier-1 build databases, and local archives were removed from tracking (`.gitignore`, `config.py` docs reflect that the app reads only `cricket.db`).
+- **Read-only by default** - `dbconn.run_sql` refuses anything that is not a single `SELECT`/`WITH` statement before it reaches Turso, so LLM-generated SQL cannot alter the archive (`config.py:require_database` fails loudly at startup if the database settings are missing rather than on the first ask).
+- **Two-model pipeline** - query planning (`llm_call_1`) and output planning (`llm_call_2`) are separate, with SQL retry (up to 3 attempts) and plan repair so bad column names or unchartable axes degrade gracefully to a table.
+- **Pixel-art restyle** - `templates/index.html` and `static/style.css` use a cream-paper / maroon / dark-green palette with hard offset shadows, a flapping scoreboard masthead, and a batsman-taking-guard loader drawn from a pixel map.
+- **Chart switching** - results can be viewed as bar / line / scatter client-side via Plotly, served from memory so nothing is written to disk during a request.
 
 ## Features Yet to Arrive
 
-- **Authentication / user accounts** — currently single-user with no login
-- **Saved queries** — no way to bookmark or revisit a past answer
-- **Export** — copy/paste only; no CSV or image download for tables and charts
-- **More formats** — Test-only today; ODIs and T20s would need new tables in the archive
-- **Full-text player search** — you need to know a player's name to ask about them
-- **Cached answers** — every question re-runs the LLM calls; no result caching yet
-- **Mobile optimizations** — usable on phones but designed for desktop
+- **Authentication / user accounts** - currently single-user with no login
+- **Saved queries** - no way to bookmark or revisit a past answer
+- **Export** - copy/paste only; no CSV or image download for tables and charts
+- **More formats and up to date archive** - Test-only today and has reliable data for the period 2004-2026; ODIs and T20s would need new tables in the archive
+- **Full-text player search** - you need to know a player's name to ask about them
+- **Cached answers** - every question re-runs the LLM calls; no result caching yet
+- **Superimposing different statistics** - Two statistics cant be shown in a single graph (Example: Strike rate and Average together.)
+- **Mobile optimizations** - usable on phones but designed for desktop
 
 ## Deployment Status
 
@@ -152,13 +151,13 @@ Until then, run locally per the Quick Start above.
 
 ## Troubleshooting
 
-**`Database not found at …`** — Set `CRICNUFFY_DB` to point at `cricket.db`, or run from the repo root so the default relative path resolves.
+**`Database not found at …`** - Set `CRICNUFFY_DB` to point at `cricket.db`, or run from the repo root so the default relative path resolves.
 
-**`GEMINI_API_KEY not set in environment`** — Copy `.env.example` to `.env` and add your Gemini key, or export `GEMINI_API_KEY` before starting the app.
+**`GEMINI_API_KEY not set in environment`** - Copy `.env.example` to `.env` and add your Gemini key, or export `GEMINI_API_KEY` before starting the app.
 
-**Answer looks wrong** — Use the "This looks wrong — what should change?" correction form on the results page; your correction is appended as context and the query reruns.
+**Answer looks wrong** - Use the "This looks wrong — what should change?" correction form on the results page; your correction is appended as context and the query reruns.
 
-**No chart appears** — The output planner judged the result better suited to text or a table, or there were no rows to plot. The figures are still shown in the table below.
+**No chart appears** - The output planner judged the result better suited to text or a table, or there were no rows to plot. The figures are still shown in the table below.
 
 ## License
 

@@ -145,7 +145,7 @@ Recent work has hardened and restyled the site:
 
 Deployment is not live yet. When it is, this placeholder becomes the website link:
 
-**[https://cricnuffy-aw8c.onrender.com/ask](#)**
+**[https://cricnuffy-aw8c.onrender.com](#)**
 
 Until then, run locally per the Quick Start above.
 

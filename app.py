@@ -1,7 +1,8 @@
+import os
 import time
 from collections import defaultdict
 
-from flask import Flask, Response, abort, render_template, request, jsonify
+from flask import Flask, Response, abort, render_template, request, jsonify, url_for
 
 import config
 import dbconn
@@ -47,6 +48,24 @@ def _plotly_bundle():
 def create_app():
     app = Flask(__name__)
     config.require_database()
+
+    # Let the browser keep stylesheet and fonts instead of revalidating them
+    # with this process on every page load: while a big query is rendering the
+    # worker has no headroom to spare, and a failed CSS request leaves the page
+    # unstyled even though its HTML arrived. _asset_url adds a size/mtime stamp
+    # so an edited file is picked up immediately despite the long lifetime.
+    app.config["SEND_FILE_MAX_AGE_DEFAULT"] = config.STATIC_CACHE_SECONDS
+
+    def _asset_url(filename):
+        path = os.path.join(app.static_folder, filename)
+        try:
+            stat = os.stat(path)
+            stamp = f"{stat.st_mtime_ns:x}-{stat.st_size:x}"
+        except OSError:
+            stamp = "0"
+        return url_for("static", filename=filename, v=stamp)
+
+    app.jinja_env.globals["asset_url"] = _asset_url
 
     limiter = _RateLimiter(config.RATELIMIT_MAX, config.RATELIMIT_WINDOW)
 
@@ -117,7 +136,11 @@ def create_app():
 
     @app.get("/plotly.min.js")
     def plotly_js():
-        return Response(_plotly_bundle(), mimetype="application/javascript")
+        response = Response(_plotly_bundle(), mimetype="application/javascript")
+        # The 4.8 MB bundle never changes between deploys in practice; caching it
+        # saves the worker from serving it on every chart page.
+        response.headers["Cache-Control"] = f"public, max-age={config.STATIC_CACHE_SECONDS}"
+        return response
 
     return app
 

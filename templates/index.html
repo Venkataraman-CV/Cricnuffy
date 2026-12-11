@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cricnuffy — Test cricket statistics</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="stylesheet" href="{{ asset_url('style.css') }}">
 {% if result and result.chart_options %}
 <script src="{{ url_for('plotly_js') }}"></script>
 {% endif %}
@@ -106,13 +106,20 @@
               <tr>
                 {% for col in result.table_columns %}
                 {% set i = result.columns.index(col) %}
-                <td>{{ '' if row[i] is none else row[i] }}</td>
+                <td{% if row[i] is number %} class="num"{% endif %}>{{ '' if row[i] is none else row[i] }}</td>
                 {% endfor %}
               </tr>
               {% endfor %}
             </tbody>
           </table>
         </div>
+
+        {% if result.total_rows and result.total_rows > result.rows | length %}
+        <p class="table-note">
+          Showing the first {{ "{:,}".format(result.rows | length) }} of
+          {{ "{:,}".format(result.total_rows) }} rows. Ask a narrower question to see the rest.
+        </p>
+        {% endif %}
       {% endif %}
 
       {% if result.sql %}

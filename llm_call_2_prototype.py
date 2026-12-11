@@ -121,6 +121,11 @@ def repair_plan(plan, columns, rows):
         # A single value/sentence cannot represent a whole result set.
         plan.answer_type = "table"
         plan.table_columns = list(columns)
+        # The sentence was written for the single value it wanted to state, and
+        # is typically a summary the model computed itself (often wrongly).
+        # Rows are shown instead, so the claim must not survive alongside them.
+        plan.value = None
+        plan.sentence = None
 
     if plan.answer_type == "text":
         if plan.value is None:
@@ -130,6 +135,8 @@ def repair_plan(plan, columns, rows):
             # Several columns in one row: a single value would be a guess.
             plan.answer_type = "table"
             plan.table_columns = list(columns)
+            plan.value = None
+            plan.sentence = None
         elif not plan.sentence:
             label = (plan.title or "Result").strip().rstrip(".")
             plan.sentence = f"{label}: {plan.value}"

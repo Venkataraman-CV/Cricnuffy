@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 
 import call1_pp
@@ -10,6 +11,35 @@ import llm_call_2_prototype as output_planner
 
 TURSO_DB_URL = config.TURSO_DB_URL
 TURSO_AUTH_TOKEN = config.TURSO_AUTH_TOKEN
+
+# A question asking for one number: an average, a total, a count, a percentage.
+_SUMMARY_WORDS = re.compile(
+    r"\b(average|averages|mean|totals?|sum|summed|combined|percent|percentage|count|how many)\b",
+    re.IGNORECASE,
+)
+# SQL that computes such a number itself.
+_AGGREGATE_SQL = re.compile(r"\b(avg|sum|total|count|max|min|group_concat)\s*\(", re.IGNORECASE)
+# Stored per-format figures that already are the summary (a career average, a
+# career count), so a plan selecting them needs no aggregate.
+_STORED_SUMMARY_SQL = re.compile(
+    r"\b(batting_average|bowling_average|strike_rate|economy|hundreds|fifties"
+    r"|five_wicket_hauls|wickets|not_outs|high_score|matches|innings)\b",
+    re.IGNORECASE,
+)
+
+# Retries with the reminder: the planner returns raw rows for a summary
+# question roughly one time in four, and not always on the first objection.
+MAX_REMINDERS = 2
+
+SUMMARY_REMINDER = (
+    "Your previous plan returned the individual rows for a question that asks "
+    "for a single summary number. None of the statistical functions computes a "
+    "plainly stated mean or total, so a plan of rows would never produce that "
+    "number. Rewrite the SQL so it returns the one number itself — for example "
+    "SELECT AVG(runs) AS average_runs FROM (SELECT ... ORDER BY runs DESC "
+    "LIMIT 10) — and leave post_processing empty. If the summary is a stored "
+    "figure such as a career batting_average, select that column instead."
+)
 
 
 def _is_number(value):
@@ -31,6 +61,21 @@ def _sequence_labels(steps, length):
             except (ValueError, TypeError):
                 start = 1
     return list(range(start, start + length))
+
+
+def _needs_summary_sql(question, sql):
+    """True when a summary was asked for but the SQL returns the raw rows.
+
+    The planner occasionally returns the rows an average or total would be
+    computed from ("average of the top 10 scores" answered by the ten scores),
+    which leaves the question unanswered on the page. SQL alone can compute
+    these, so such a plan is sent back once with an explicit reminder.
+    """
+    if not sql:
+        return False  # no statement to judge; the SQL error path handles it
+    if not _SUMMARY_WORDS.search(question):
+        return False
+    return not (_AGGREGATE_SQL.search(sql) or _STORED_SUMMARY_SQL.search(sql))
 
 
 def _to_plan_input(result, steps=None):
@@ -87,6 +132,7 @@ def answer_question(user_question):
         "sentence": None,
         "columns": [],
         "rows": [],
+        "total_rows": 0,
         "table_columns": [],
         "chart_options": {},
         "chart_type": None,
@@ -96,8 +142,10 @@ def answer_question(user_question):
     max_sql_attempts = 3
     query_plan = None
     sql_error = None
+    reminder = None
+    reminders = 0
     for attempt in range(1, max_sql_attempts + 1):
-        query_plan = llm.ask(user_question, sql_error=sql_error)
+        query_plan = llm.ask(user_question, sql_error=sql_error, reminder=reminder)
         if query_plan is None:
             result["message"] = "The query planner did not return a plan (check the server log)."
             return result
@@ -108,6 +156,15 @@ def answer_question(user_question):
         if query_plan.sql is None:
             result["message"] = "No SQL was produced and no clarifying question either — check the prompt."
             return result
+
+        if reminders < MAX_REMINDERS and _needs_summary_sql(user_question, query_plan.sql):
+            print(
+                f"Plan returned rows for a summary question (attempt {attempt}); "
+                "asking the planner again."
+            )
+            reminder = SUMMARY_REMINDER
+            reminders += 1
+            continue
 
         result["sql"] = query_plan.sql
         try:
@@ -152,11 +209,18 @@ def answer_question(user_question):
         sentence=output_plan.sentence,
     )
 
+    # Only the first MAX_RESULT_ROWS reach the page: a large result would
+    # otherwise be rendered row by row into one HTML string and blow the
+    # worker's memory. total_rows lets the UI say how much was left out.
+    result["total_rows"] = len(plan_rows)
+    max_rows = config.MAX_RESULT_ROWS
+
     if output_plan.answer_type == "chart":
+        shown_rows = chart_renderer.sorted_rows(output_plan, plan_columns, plan_rows)[:max_rows]
         result["columns"] = plan_columns
-        result["rows"] = chart_renderer.sorted_rows(output_plan, plan_columns, plan_rows)
+        result["rows"] = shown_rows
         result["table_columns"] = plan_columns
-        options = chart_renderer.chart_options(output_plan, plan_columns, plan_rows)
+        options = chart_renderer.chart_options(output_plan, plan_columns, shown_rows)
         result["chart_options"] = options
         if options:
             result["chart_type"] = (
@@ -166,7 +230,7 @@ def answer_question(user_question):
             result["message"] = "There are no rows to chart; the data is shown below instead."
     elif output_plan.answer_type == "table":
         result["columns"] = plan_columns
-        result["rows"] = plan_rows
+        result["rows"] = plan_rows[:max_rows]
         result["table_columns"] = output_plan.table_columns or plan_columns
 
     return result

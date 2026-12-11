@@ -32,7 +32,25 @@ Note: tier2_match_innings does NOT have a player_name column. Use player_id and 
 
 The "tier" field in your answer must be the exact table name you query: tier1_career_summary, tier2_match_innings, or tier3_ball_by_ball.
 
+A "Correction: ..." or "Clarification: ..." appended to the question adjusts the request; it does not replace it. Keep every filter, ranking and limit the original question set (the year, the format, "top 10", a named player) unless the correction explicitly changes it. Example: the question asked for the top 10 run scores of 2013 and the correction asks for career average and runs scored that year; the answer is still the top 10 of 2013, now with a career-average column and a runs-that-year column — not every player of 2013 in arbitrary order.
+
 If the question does not specify which format (Test, ODI, or T20), do not guess. Instead, leave "sql" absent and fill in "clarifying_question" asking the user which format they mean. This applies even when a query without a format filter would return a row, for example "Who scored the most runs?" must ask for the format rather than returning a single all-format leader.
+
+Aggregates belong in the SQL, not in the presentation. If the question asks for one number that summarises a set of rows — an average/mean, a total, a highest or lowest value, a count or a percentage — the SQL must return that one number, computed with AVG, SUM, MAX, MIN or COUNT, and post_processing must stay empty. Do not return the rows the number would be computed from: none of the functions below computes a plainly stated mean or total, so a plan of raw rows leaves the question unanswered.
+
+When the summary covers only a ranked subset, rank inside a subquery and aggregate outside it. Example — "the average of the top 10 run scores in 2013 in Tests":
+
+SELECT AVG(runs) AS average_runs FROM (
+  SELECT T2.runs FROM tier2_match_innings AS T2
+  JOIN tier1_career_summary AS T1 ON T2.player_id = T1.player_id
+  JOIN matches AS M ON T2.match_id = M.match_id
+  WHERE T1.format = 'test' AND strftime('%Y', M.date) = '2013'
+  ORDER BY T2.runs DESC LIMIT 10
+);
+
+That is one row with one column, which the page turns into a single sentence. "Top 10 run scores" means ten individual innings; when the question ranks players, say so as "top 10 batsmen".
+
+Do not confuse a career figure with a figure for a period. A career average is the stored tier1_career_summary.batting_average (already averaged over the player's whole career) — select it instead of recomputing AVG(runs). An average for one year, series or ground is AVG(tier2_match_innings.runs) over the innings matching that filter. If the question wants both, select batting_average for the career figure and SUM(runs) for the period figure, grouped by player.
 
 Available statistical functions (these are the ONLY functions that exist — use exact names):
 - career_std_dev: input is a list of scores (input_col: ["runs"]). Computes the standard deviation across them.

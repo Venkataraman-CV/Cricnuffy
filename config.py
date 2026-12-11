@@ -51,6 +51,18 @@ RATELIMIT_ENABLED = os.environ.get("RATELIMIT_ENABLED", "1").strip().lower() in 
 RATELIMIT_MAX = int(os.environ.get("RATELIMIT_MAX", "30"))
 RATELIMIT_WINDOW = int(os.environ.get("RATELIMIT_WINDOW", "60"))
 
+# Rows sent to the browser for a table or chart answer. The whole result is
+# still fetched and post-processed (statistics need every row), but only the
+# first MAX_RESULT_ROWS are rendered, which keeps the page and the worker's
+# memory bounded on large tier2/tier3 results.
+MAX_RESULT_ROWS = max(1, int(os.environ.get("MAX_RESULT_ROWS", "1000")))
+
+# How long browsers may reuse static assets (stylesheet, fonts, Plotly bundle)
+# without asking this server again. Asset URLs carry a size/mtime stamp, so a
+# deploy busts the cache even with a long lifetime. A long lifetime means a
+# page load no longer needs this process while it is busy with a big query.
+STATIC_CACHE_SECONDS = max(0, int(os.environ.get("STATIC_CACHE_SECONDS", "86400")))
+
 
 def require_database():
     """Fail loudly at startup when the Turso database cannot be reached."""

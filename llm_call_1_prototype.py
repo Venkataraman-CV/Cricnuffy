@@ -31,7 +31,7 @@ def get_client():
 DEFAULT_SYSTEMPROMPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "systemprompt.txt")
 
 
-def ask(question, systemprompt_path=DEFAULT_SYSTEMPROMPT, sql_error=None):
+def ask(question, systemprompt_path=DEFAULT_SYSTEMPROMPT, sql_error=None, reminder=None):
     try:
         with open(systemprompt_path) as f:
             SYSTEM_PROMPT = f.read()
@@ -52,6 +52,8 @@ def ask(question, systemprompt_path=DEFAULT_SYSTEMPROMPT, sql_error=None):
             + sql_error
             + "\nWrite corrected SQL that avoids this error."
         )
+    if reminder:
+        contents += "\n\n" + reminder
 
     # Retry on 503 (model overloaded) - transient, not a bug
     max_retries = 3

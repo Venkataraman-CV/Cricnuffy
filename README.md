@@ -10,6 +10,7 @@ Ask things like "Shivnarine Chanderpaul's career Test batting average" or "Steve
 - **Three answer shapes** - text, data table, or interactive chart (bar / line / scatter), chosen automatically
 - **Read-only archive** - the database is opened `mode=ro`; generated SQL can never modify the match archive
 - **Correction loop** - tell the app what to change and it reruns the query with your feedback
+- **Pixel-art interface** - blocky borders, hard offset shadows, a batsman-taking-guard loader, and a flapping scoreboard masthead; questions and answers use IBM Plex Sans and numeric table cells use IBM Plex Mono, so the figures stay readable
 - **Deployment-ready** - Flask dev server or `gunicorn` via `wsgi.py`, configured entirely through environment variables
 
 ## Quick Start
@@ -118,6 +119,8 @@ All settings come from the environment, with sensible defaults shown in `.env.ex
 | `RATELIMIT_ENABLED` | `1` | IP-based rate limiting on `/ask` (`1`/`true`/`yes` to enable) |
 | `RATELIMIT_MAX` | `30` | Max questions per IP per window |
 | `RATELIMIT_WINDOW` | `60` | Window length in seconds |
+| `MAX_RESULT_ROWS` | `1000` | Rows rendered for a table/chart answer; the rest are counted, not shown |
+| `STATIC_CACHE_SECONDS` | `86400` | How long browsers may reuse `style.css`, fonts and `plotly.min.js` |
 
 Create `.env` from `.env.example` and set `GEMINI_API_KEY`, `TURSO_DB_URL` and `TURSO_AUTH_TOKEN`.
 

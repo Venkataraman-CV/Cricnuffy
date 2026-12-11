@@ -1,7 +1,13 @@
-Pixel typefaces used by Cricnuffy, both under the SIL Open Font License 1.1.
+Typefaces used by Cricnuffy, all under the SIL Open Font License 1.1.
 
-  pixelify-sans.woff2    Pixelify Sans, by Anja Pichler. OFL 1.1.
-  press-start-2p.woff2   Press Start 2P, by CodeMan38. OFL 1.1.
+  pixelify-sans.woff2          Pixelify Sans, by Anja Pichler. OFL 1.1.
+  press-start-2p.woff2         Press Start 2P, by CodeMan38. OFL 1.1.
+  ibm-plex-sans-latin.woff2    IBM Plex Sans, by IBM. OFL 1.1. Variable weight
+                               400-700, latin subset, used for body text.
+  ibm-plex-mono-latin-400.woff2  IBM Plex Mono, by IBM. OFL 1.1. Regular,
+                               latin subset, used for numeric table cells.
+  ibm-plex-mono-latin-600.woff2  IBM Plex Mono, by IBM. OFL 1.1. SemiBold,
+                               latin subset, same purpose.
 
 Source: Google Fonts (https://fonts.google.com). The OFL permits bundling and
 self-hosting; the fonts are unmodified. Full licence text:

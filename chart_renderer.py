@@ -13,17 +13,20 @@ from llm_call_2_prototype import _normalize_result
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CHART_DIR = config.CHART_DIR
 
-# The pixel palette. Kept in step with static/style.css.
-PAPER = "#f3e9cd"
-PAPER_LIGHT = "#fbf4de"
-PAPER_DEEP = "#e6d9b4"
+# The pixel palette. The chart stays on cream "unbleached paper" even though
+# the page in static/style.css has moved to pale blue paper.
+PAPER = "#f8f1de"
+PAPER_LIGHT = "#fdf8ec"
+PAPER_DEEP = "#efe3c2"
 INK = "#241f19"
 INK_SOFT = "#5a5142"
-RULE_SOFT = "#d3c4a0"
+RULE_SOFT = "#decfae"
 GREEN = "#1d3b2a"
 MAROON = "#6a1f26"
 GOLD = "#a8822f"
-UI_FONT = '"Pixelify Sans", "DejaVu Sans Mono", monospace'
+# Charts are small text: axis ticks and hover values need a readable face, not
+# the pixel display fonts the page headings use.
+UI_FONT = '"IBM Plex Sans", "DejaVu Sans", system-ui, sans-serif'
 
 # Plotly ships a modern dashboard look; this flattens it to a ruled scorecard.
 PRINT_TEMPLATE = go.layout.Template(

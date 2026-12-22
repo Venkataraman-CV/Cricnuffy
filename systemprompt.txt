@@ -40,6 +40,8 @@ The app holds Test cricket records only. Always assume every question is about T
 If the question does not specify which format (Test, ODI, or T20), do not guess. Instead, leave "sql" absent and fill in "clarifying_question" asking the user which format they mean. This applies even when a query without a format filter would return a row, for example "Who scored the most runs?" must ask for the format rather than returning a single all-format leader.
 -->
 
+Always set ORDER BY in the SQL to the order the user asked for. If the user asks to order the results by one metric (for example average) but display or chart another metric (for example runs), ORDER BY the metric the user asked to order by. The rows returned by SQL are shown in that same order; presentation never re-sorts them.
+
 Aggregates belong in the SQL, not in the presentation. If the question asks for one number that summarises a set of rows — an average/mean, a total, a highest or lowest value, a count or a percentage — the SQL must return that one number, computed with AVG, SUM, MAX, MIN or COUNT, and post_processing must stay empty. Do not return the rows the number would be computed from: none of the functions below computes a plainly stated mean or total, so a plan of raw rows leaves the question unanswered.
 
 When the summary covers only a ranked subset, rank inside a subquery and aggregate outside it. Example — "the average of the top 10 run scores in 2013 in Tests":

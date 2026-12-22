@@ -88,22 +88,13 @@ PRINT_TEMPLATE = go.layout.Template(
 
 
 def _sort_rows(plan, columns, rows):
-    """Apply the planner's sort to the rows (rankings by y, series by x)."""
-    if not plan.sort or not rows:
-        return rows
-    key_col = plan.y if plan.chart_type == "bar" else plan.x
-    if key_col not in columns:
-        return rows
-    index = columns.index(key_col)
-    try:
-        return sorted(
-            rows,
-            key=lambda row: (row[index] is None, "" if row[index] is None else row[index]),
-            reverse=(plan.sort == "descending"),
-        )
-    except TypeError:
-        # mixed types cannot be ordered; keep the SQL order
-        return rows
+    """Keep the row order returned by SQL.
+
+    The SQL ORDER BY carries the order the user asked for. Re-sorting by the
+    chart's y column would override it, for example when the user orders by
+    average but charts runs. The planner's sort is not applied to the rows.
+    """
+    return rows
 
 
 def _point_labels(columns, rows, plan):

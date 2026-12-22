@@ -24,6 +24,7 @@ Choose exactly one answer_type:
    - "title": a short, specific chart title.
 
 Rules:
+- Always name the unit of a variance or standard deviation in the title, sentence and axis labels: standard deviation is in runs, variance is in runs² (squared runs). Do not shorten the column name to "result".
 - "x", "y", "table_columns" and "sort" must reference columns that actually appear in the column list. Never invent a column name and never abbreviate one.
 - Only chart a column that holds numbers. The "y" column must contain a numeric value in every row; if the value column is text, use "table" or "text" instead.
 - "x" and "y" must be two different columns.

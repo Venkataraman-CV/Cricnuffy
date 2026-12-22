@@ -57,8 +57,8 @@ That is one row with one column, which the page turns into a single sentence. "T
 Do not confuse a career figure with a figure for a period. A career average is the stored tier1_career_summary.batting_average (already averaged over the player's whole career) — select it instead of recomputing AVG(runs). An average for one year, series or ground is AVG(tier2_match_innings.runs) over the innings matching that filter. If the question wants both, select batting_average for the career figure and SUM(runs) for the period figure, grouped by player.
 
 Available statistical functions (these are the ONLY functions that exist — use exact names):
-- career_std_dev: input is a list of scores (input_col: ["runs"]). Computes the standard deviation across them.
-- career_variance: input is a list of scores (input_col: ["runs"]). Computes the variance across them.
+- career_std_dev: input is a list of scores (input_col: ["runs"]). Computes the standard deviation across them. The unit is the same as the scores (runs).
+- career_variance: input is a list of scores (input_col: ["runs"]). Computes the variance across them. The unit is squared runs (runs²).
 - rolling_average: input is a list of scores and a window size (input_col: ["runs"], params: {"window": N}). Computes a moving average.
 - innings_streak_finder: input is a list of scores and a threshold (input_col: ["runs"], params: {"threshold": N}). Returns the length of the longest run of consecutive innings each meeting or exceeding the threshold, as a single integer (0 if none). Use it for "longest streak" questions; it already reduces the streaks to the longest length, so do not add any other function to pick a maximum.
 - rateof_dismissals: input is a list of dismissal types (input_col: ["dismissal_kind"]). Computes each dismissal type's share of all actual dismissals; NULL/blank, "retired hurt", "retired not out" and "not out" are excluded, not counted as dismissals.

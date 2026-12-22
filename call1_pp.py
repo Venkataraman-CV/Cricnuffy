@@ -1,6 +1,18 @@
 import stats_funcs as st
 import json
 
+# Result column names that carry the unit of the statistic.
+RESULT_LABELS = {
+    "career_std_dev": "standard_deviation (runs)",
+    "career_variance": "variance (runs\u00b2)",
+}
+
+
+def result_label(function):
+    """Column name for a function's result, with its unit when it has one."""
+    return RESULT_LABELS.get(function, "result")
+
+
 function_registry = {
     "career_std_dev": st.career_std_dev,
     "career_variance": st.career_variance,
@@ -57,12 +69,13 @@ def run_post_processing(step, col_data):
             for col in col_data:
                 bucket[col].append(col_data[col][i])
         results = []
+        result_col = result_label(step.function)
         for label, bucket in grouped.items():
             try:
                 value = func(*[bucket[col] for col in step.input_col], **params)
             except Exception as exc:
                 return {"error": f"{step.function} failed for {label!r}: {exc}"}
-            results.append({group_by: label, "result": value})
+            results.append({group_by: label, result_col: value})
         return results
 
     args = [col_data[col] for col in step.input_col]

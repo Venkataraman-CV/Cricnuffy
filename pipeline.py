@@ -100,7 +100,7 @@ def _to_plan_input(result, steps=None):
         # A dict of scalars (e.g. dismissal rates) is a key/value table.
         return ["type", "value"], [[k, v] for k, v in result.items()]
     if _is_number(result) or isinstance(result, str):
-        value_col = steps[-1].function if steps else "result"
+        value_col = call1_pp.result_label(steps[-1].function) if steps else "result"
         return [value_col], [[result]]
     if isinstance(result, (list, tuple)):
         rows = list(result)
@@ -121,6 +121,30 @@ def _to_plan_input(result, steps=None):
             ]
         return ["result"], [[item] for item in rows]
     return None
+
+
+def _with_stat_unit(sentence, steps):
+    """Make sure a variance/standard-deviation sentence names its unit."""
+    if not sentence:
+        return sentence
+    # Drop control characters a model may emit next to a unit symbol.
+    sentence = "".join(ch for ch in sentence if ch.isprintable() or ch in "\n\t")
+    if not steps:
+        return sentence
+    function = steps[-1].function
+    if function == "career_variance":
+        lower = sentence.lower()
+        if not any(u in lower for u in ("runs\u00b2", "runs^2", "squared runs", "runs squared")):
+            sentence = re.sub(
+                r"(\d[\d.,]*)\s*runs\b",
+                lambda m: m.group(1) + " runs\u00b2",
+                sentence,
+            )
+    elif function == "career_std_dev":
+        lower = sentence.lower()
+        if "runs" not in lower and "balls" not in lower:
+            sentence = sentence.rstrip(".") + " runs."
+    return sentence
 
 
 def _asks_non_test_format(question):
@@ -225,12 +249,13 @@ def answer_question(user_question):
         return result
 
     print("Presentation plan:", output_planner.describe(output_plan))
+    sentence = _with_stat_unit(output_plan.sentence, query_plan.post_processing)
     result.update(
         status="ok",
         plan=output_plan,
         answer_type=output_plan.answer_type,
         title=output_plan.title,
-        sentence=output_plan.sentence,
+        sentence=sentence,
     )
 
     # Only the first MAX_RESULT_ROWS reach the page: a large result would

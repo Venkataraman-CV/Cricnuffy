@@ -35,9 +35,12 @@
     </form>
   </section>
 
-  <aside class="sidebar" aria-label="What can I ask?">
-  <details class="capabilities" open>
-    <summary>What can I ask?</summary>
+  <aside class="sidebar" id="guide" aria-label="What can I ask?">
+  <div class="capabilities">
+    <div class="sidebar__head">
+      <h2 class="sidebar__title">What can I ask?</h2>
+      <button type="button" class="sidebar__collapse" id="guide-collapse" aria-controls="guide" aria-expanded="true" aria-label="Collapse the guide">&minus;</button>
+    </div>
     <div class="capabilities__body">
       <p class="capabilities__intro">Ask in plain English. The app holds Test cricket records only; other formats are coming soon. Results appear as a sentence, a table, or a chart.</p>
 
@@ -160,8 +163,9 @@
 
       <p class="capabilities__note">Streak and rolling-average questions need one named batter. All questions are treated as Test cricket. You can also correct an answer after it appears.</p>
     </div>
-  </details>
+  </div>
   </aside>
+  <button type="button" class="guide-open" id="guide-open" aria-controls="guide" aria-expanded="false" hidden>What can I ask?</button>
 
   <section class="loader" id="loader" aria-live="polite" aria-busy="false" hidden>
     <svg class="batsman" viewBox="0 0 32 29" role="img" aria-label="A batsman taking guard">
@@ -456,6 +460,26 @@ var BAT_ART = [
   });
 
   show();
+})();
+
+/* Collapse and reopen the "What can I ask?" sidebar. */
+(function () {
+  var guide = document.getElementById("guide");
+  var collapse = document.getElementById("guide-collapse");
+  var open = document.getElementById("guide-open");
+  var main = document.querySelector("main");
+  if (!guide || !collapse || !open || !main) return;
+
+  function setCollapsed(collapsed) {
+    main.classList.toggle("sidebar-collapsed", collapsed);
+    guide.hidden = collapsed;
+    open.hidden = !collapsed;
+    collapse.setAttribute("aria-expanded", String(!collapsed));
+    open.setAttribute("aria-expanded", String(!collapsed));
+  }
+
+  collapse.addEventListener("click", function () { setCollapsed(true); });
+  open.addEventListener("click", function () { setCollapsed(false); });
 })();
 </script>
 

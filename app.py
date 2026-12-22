@@ -66,6 +66,7 @@ def create_app():
         return url_for("static", filename=filename, v=stamp)
 
     app.jinja_env.globals["asset_url"] = _asset_url
+    app.jinja_env.globals["table_page_size"] = config.TABLE_PAGE_SIZE
 
     limiter = _RateLimiter(config.RATELIMIT_MAX, config.RATELIMIT_WINDOW)
 

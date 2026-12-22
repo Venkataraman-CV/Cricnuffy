@@ -35,6 +35,127 @@
     </form>
   </section>
 
+  <details class="capabilities">
+    <summary>What can I ask?</summary>
+    <div class="capabilities__body">
+      <p class="capabilities__intro">Ask in plain English. Pick a format (Test, ODI or T20) when the question is not about one named player's whole record. Results appear as a sentence, a table, or a chart.</p>
+
+      <h3 class="capabilities__group">Career records</h3>
+      <ul class="capabilities__list">
+        <li>
+          <strong>Career batting figures</strong>
+          <span>Matches, innings, runs, not outs, batting average, strike rate, hundreds, fifties, high score and balls faced for a player in a format.</span>
+          <em>Example: "Don Bradman's Test career batting average"</em>
+        </li>
+        <li>
+          <strong>Career bowling figures</strong>
+          <span>Wickets, bowling average, economy, best bowling in an innings and five-wicket hauls for a player in a format.</span>
+          <em>Example: "Shane Warne's Test career wickets and bowling average"</em>
+        </li>
+        <li>
+          <strong>Leaderboards and comparisons</strong>
+          <span>Rank players by any career figure, filter by country or format, and compare several players side by side.</span>
+          <em>Example: "Top 10 Test run scorers"</em>
+        </li>
+      </ul>
+
+      <h3 class="capabilities__group">Innings and match records</h3>
+      <ul class="capabilities__list">
+        <li>
+          <strong>Innings-by-innings figures</strong>
+          <span>Runs, fours, sixes, balls faced, not-out status, dismissal kind and the bowler who dismissed the batter, filtered by year, venue, team or opponent.</span>
+          <em>Example: "Highest individual Test scores in 2013"</em>
+        </li>
+        <li>
+          <strong>Match records</strong>
+          <span>Match dates, season, venue, city, teams, toss winner and decision, result, winner and player of the match.</span>
+          <em>Example: "How many Test matches did India win at Lord's?"</em>
+        </li>
+        <li>
+          <strong>Ball-by-ball bowling data</strong>
+          <span>Bowler, batter, runs, extras (wide, no-ball, bye, leg-bye, penalty), wickets and fielders for every delivery, grouped into spells or innings.</span>
+          <em>Example: "Test economy rate per spell for JM Anderson"</em>
+        </li>
+      </ul>
+
+      <h3 class="capabilities__group">Derived statistics</h3>
+      <p class="capabilities__note">These are the extra calculations the app can run on the query result.</p>
+      <ul class="capabilities__list">
+        <li>
+          <strong>Standard deviation and variance</strong>
+          <span>Spread of a batter's innings scores, over all rows or grouped per player.</span>
+          <em>Example: "Standard deviation of Test innings scores for the top 10 run scorers"</em>
+        </li>
+        <li>
+          <strong>Rolling average</strong>
+          <span>Moving average of a batter's innings scores over a chosen window, in chronological order.</span>
+          <em>Example: "Joe Root's 5-innings rolling average in Tests"</em>
+        </li>
+        <li>
+          <strong>Innings streak finder</strong>
+          <span>Longest run of consecutive innings where a batter reached a chosen score.</span>
+          <em>Example: "Longest streak of 50+ scores for Joe Root in Tests"</em>
+        </li>
+        <li>
+          <strong>Dismissal rate</strong>
+          <span>Share of each dismissal type (bowled, caught, lbw, run out and so on) for a batter.</span>
+          <em>Example: "How was Virat Kohli dismissed in Tests?"</em>
+        </li>
+        <li>
+          <strong>Century conversion rate</strong>
+          <span>Rate at which a batter converts fifties into hundreds.</span>
+          <em>Example: "Century conversion rate for Sachin Tendulkar in Tests"</em>
+        </li>
+        <li>
+          <strong>Scoring rate</strong>
+          <span>Runs scored per 100 balls for each innings.</span>
+          <em>Example: "Scoring rate of Steve Smith per Test innings"</em>
+        </li>
+        <li>
+          <strong>Bowling strike rate</strong>
+          <span>Balls bowled per wicket, overall or per spell.</span>
+          <em>Example: "Test bowling strike rate for JM Anderson"</em>
+        </li>
+        <li>
+          <strong>Bowling consistency index</strong>
+          <span>A 0&ndash;100 score for how even a bowler's economy rate is across spells; needs at least five spells.</span>
+          <em>Example: "Bowling consistency index for JM Anderson in Tests"</em>
+        </li>
+        <li>
+          <strong>Dot-ball share</strong>
+          <span>Percentage of legal deliveries that concede no run.</span>
+          <em>Example: "Dot-ball share for JM Anderson in Tests"</em>
+        </li>
+        <li>
+          <strong>Wicket-haul rate</strong>
+          <span>Percentage of innings or spells with at least a chosen number of wickets (three by default, five for five-wicket hauls).</span>
+          <em>Example: "Five-wicket haul rate for R Ashwin in Tests"</em>
+        </li>
+      </ul>
+
+      <h3 class="capabilities__group">Answers and charts</h3>
+      <ul class="capabilities__list">
+        <li>
+          <strong>Plain answer</strong>
+          <span>One number or one short sentence, when the question asks for a single value.</span>
+          <em>Example: "What is the highest Test score by Brian Lara?"</em>
+        </li>
+        <li>
+          <strong>Table</strong>
+          <span>Several columns or rows of figures, shown 50 rows per page.</span>
+          <em>Example: "Top 10 Test run scorers with their averages and strike rates"</em>
+        </li>
+        <li>
+          <strong>Charts</strong>
+          <span>Bar chart for rankings, line chart for trends such as rolling averages, and scatter chart for comparing two measures.</span>
+          <em>Example: "Compare Test strike rate against batting average for the top 10 batsmen"</em>
+        </li>
+      </ul>
+
+      <p class="capabilities__note">Streak and rolling-average questions need one named batter. Questions about a player's whole record can omit the format. You can also correct an answer after it appears.</p>
+    </div>
+  </details>
+
   <section class="loader" id="loader" aria-live="polite" aria-busy="false" hidden>
     <svg class="batsman" viewBox="0 0 32 29" role="img" aria-label="A batsman taking guard">
       <g class="batsman__body" data-batsman="body"></g>
@@ -113,6 +234,14 @@
             </tbody>
           </table>
         </div>
+
+        {% if result.rows | length > table_page_size %}
+        <nav class="pagination" aria-label="Table pages" data-page-size="{{ table_page_size }}">
+          <button type="button" class="pagination__btn" data-page-prev disabled>Previous</button>
+          <span class="pagination__status" aria-live="polite"></span>
+          <button type="button" class="pagination__btn" data-page-next>Next</button>
+        </nav>
+        {% endif %}
 
         {% if result.total_rows and result.total_rows > result.rows | length %}
         <p class="table-note">
@@ -276,6 +405,50 @@ var BAT_ART = [
       loader.setAttribute("aria-busy", "false");
     }
   });
+})();
+
+/* Split a large result table into pages of 50 rows. */
+(function () {
+  var pager = document.querySelector(".pagination");
+  if (!pager) return;
+
+  var pageSize = parseInt(pager.getAttribute("data-page-size"), 10) || 50;
+  var rows = Array.prototype.slice.call(
+    document.querySelectorAll(".table-wrap table.data tbody tr")
+  );
+  if (rows.length <= pageSize) {
+    pager.hidden = true;
+    return;
+  }
+
+  var totalPages = Math.ceil(rows.length / pageSize);
+  var page = 1;
+  var prev = pager.querySelector("[data-page-prev]");
+  var next = pager.querySelector("[data-page-next]");
+  var status = pager.querySelector(".pagination__status");
+
+  function show() {
+    var start = (page - 1) * pageSize;
+    var end = Math.min(start + pageSize, rows.length);
+    rows.forEach(function (row, i) {
+      row.style.display = i >= start && i < end ? "" : "none";
+    });
+    status.textContent =
+      "Page " + page + " of " + totalPages +
+      " (rows " + (start + 1).toLocaleString() + "\u2013" + end.toLocaleString() +
+      " of " + rows.length.toLocaleString() + ")";
+    prev.disabled = page <= 1;
+    next.disabled = page >= totalPages;
+  }
+
+  prev.addEventListener("click", function () {
+    if (page > 1) { page -= 1; show(); }
+  });
+  next.addEventListener("click", function () {
+    if (page < totalPages) { page += 1; show(); }
+  });
+
+  show();
 })();
 </script>
 

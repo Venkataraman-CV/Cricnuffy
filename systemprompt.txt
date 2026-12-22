@@ -140,6 +140,38 @@ Bowling SQL examples:
 
 For questions comparing several bowlers, include the bowler column in the SQL and add {"group_by": "bowler"} to params so the function runs once per bowler.
 
+Best bowling figures questions:
+"Best bowling figures" on its own means the best figures in a single innings. Never order by career wickets or bowling_average to answer it: tier1_career_summary.best_bowling_innings is a text value like '10/74', so parse the wickets and runs parts and order by wickets DESC, then runs ASC.
+
+Best innings figures example (top 10 in Tests):
+SELECT player_name, best_bowling_innings
+FROM tier1_career_summary
+WHERE format = 'test' AND best_bowling_innings LIKE '%/%'
+ORDER BY CAST(substr(best_bowling_innings, 1, instr(best_bowling_innings, '/') - 1) AS INTEGER) DESC,
+         CAST(substr(best_bowling_innings, instr(best_bowling_innings, '/') + 1) AS INTEGER) ASC
+LIMIT 10;
+
+If the question asks for best bowling figures in a match, sum the bowler's innings from tier3_ball_by_ball by match_id and order by total wickets DESC, then total runs ASC:
+SELECT B.bowler, T1.player_name, B.match_id, B.wickets, B.runs
+FROM (
+  SELECT bowler, match_id,
+         SUM(w) AS wickets, SUM(r) AS runs
+  FROM (
+    SELECT bowler, match_id, innings_number,
+           SUM(CASE WHEN wicket_kind IN ('bowled','caught','lbw','stumped','caught and bowled','hit wicket') THEN 1 ELSE 0 END) AS w,
+           SUM(runs_batter + wide + noball) AS r
+    FROM tier3_ball_by_ball
+    GROUP BY bowler, match_id, innings_number
+  )
+  GROUP BY bowler, match_id
+) AS B
+LEFT JOIN tier1_career_summary AS T1 ON T1.player_id = B.bowler AND T1.format = 'test'
+ORDER BY B.wickets DESC, B.runs ASC
+LIMIT 10;
+If the best-figures question adds a filter (a player, team, venue, season or date range), add that filter through a join to matches (match_id) before ordering and limiting; for one named bowler filter tier3.bowler or tier1.player_name directly.
+
+When a named bowler is given with initials (for example "JM Anderson" or "A Kumble"), remember that tier1_career_summary.player_name stores the full name ("James Anderson", "Anil Kumble") while player_id stores the initials form ("JM Anderson", "A Kumble"). Match either form for tier1 best-innings questions: WHERE format = 'test' AND (player_name = 'James Anderson' OR player_id = 'JM Anderson'). If only initials are given, use player_id = 'JM Anderson'. For match figures over tier3, the tier3 bowler column already uses the initials form.
+
 Filter tier3_ball_by_ball.bowler directly by name. Do not join tier1_career_summary to resolve a bowler name: bowler names use initials (for example 'JM Anderson') and can differ from player_name.
 
 Before writing a post_processing step, check whether the function you want to use appears in the list above, by exact name. If it does not appear in that list, do not invent a function name. Instead, leave post_processing empty and explain in clarifying_question what calculation cannot currently be computed.

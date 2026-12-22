@@ -94,9 +94,32 @@ body {
 }
 
 .page {
-  max-width: 880px;
+  max-width: 1220px;
   margin: 0 auto;
   padding: 2.8rem 1.6rem 4.5rem;
+}
+
+/* Main column plus the "What can I ask?" sidebar. */
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 2rem;
+  align-items: start;
+}
+
+main > .query,
+main > .loader,
+main > .result {
+  grid-column: 1;
+}
+
+main > .sidebar {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  position: sticky;
+  top: 1.2rem;
+  max-height: calc(100vh - 2.4rem);
+  overflow-y: auto;
 }
 
 /* Masthead */
@@ -383,10 +406,10 @@ summary:focus-visible {
   margin-top: 0.8rem;
 }
 
-/* What can I ask? */
+/* What can I ask? — right-hand collapsible sidebar */
 
 .capabilities {
-  margin: 0 0 2.4rem;
+  margin: 0;
   background: var(--paper-light);
   border: 3px solid var(--ink);
   box-shadow: 6px 6px 0 var(--maroon);
@@ -842,6 +865,18 @@ table.data tbody tr:last-child td {
 
   .loader__title {
     font-size: 0.5rem;
+  }
+}
+
+@media (max-width: 960px) {
+  main {
+    display: block;
+  }
+
+  main > .sidebar {
+    position: static;
+    max-height: none;
+    margin-bottom: 2rem;
   }
 }
 

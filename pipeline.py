@@ -27,6 +27,15 @@ _STORED_SUMMARY_SQL = re.compile(
     re.IGNORECASE,
 )
 
+# The app stores Test records only. Questions naming another format get a
+# fixed text answer instead of a query.
+_NON_TEST_FORMAT = re.compile(
+    r"\b(odi|odis|t20|t20i|t20is|t-20|twenty20|twenty[- ]20|one[- ]day|oneday"
+    r"|50[- ]over|20[- ]over|limited[- ]overs?)\b",
+    re.IGNORECASE,
+)
+ONLY_TESTS_MESSAGE = "We just have the test records for now, Other formats coming soon..."
+
 # Retries with the reminder: the planner returns raw rows for a summary
 # question roughly one time in four, and not always on the first objection.
 MAX_REMINDERS = 2
@@ -114,6 +123,11 @@ def _to_plan_input(result, steps=None):
     return None
 
 
+def _asks_non_test_format(question):
+    """True when the question explicitly asks for a non-Test format."""
+    return bool(_NON_TEST_FORMAT.search(question or ""))
+
+
 def answer_question(user_question):
     """Run the full pipeline and return a result the web UI can render.
 
@@ -138,6 +152,16 @@ def answer_question(user_question):
         "chart_type": None,
         "plan": None,
     }
+
+    if _asks_non_test_format(user_question):
+        result.update(
+            status="ok",
+            answer_type="text",
+            title="Test records only",
+            sentence=ONLY_TESTS_MESSAGE,
+            message=ONLY_TESTS_MESSAGE,
+        )
+        return result
 
     max_sql_attempts = 3
     query_plan = None
@@ -246,7 +270,7 @@ def run_pipeline(user_question):
         return 1
 
     output_plan = result["plan"]
-    if output_plan.answer_type == "chart":
+    if output_plan and output_plan.answer_type == "chart":
         chart_path = chart_renderer.render_html(output_plan, result["columns"], result["rows"])
         if chart_path:
             print("Chart written to:", chart_path)

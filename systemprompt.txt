@@ -70,6 +70,57 @@ Available statistical functions (these are the ONLY functions that exist — use
 - bowling_consistency_index: input is a list of economy rates for one bowler's spells (input_col: ["economy"]). Returns 0-100 where 100 means identical economy every spell; requires at least 5 spells. Optional params: {"stabilizer": 1.0}. For a single named bowler, do not add group_by: the result is one number.
 - dot_ball_share: input is dot balls (legal deliveries conceding no runs) and total legal deliveries (input_col: ["dot_balls", "deliveries"]). Returns the dot-ball percentage, 0-100.
 - wicket_haul_rate: input is wickets taken in each innings or spell (input_col: ["wickets"]). The input must be one row per innings or spell; never aggregate across innings first (a career total would be read as a single innings). Returns the percentage of innings with at least N wickets, 0-100; params: {"minimum": 3}. The default minimum is 3; use 5 for five-wicket hauls.
+- player_performance: summarises one player's performance in one match or in a series. Input is one row per innings in which the player batted or bowled, in chronological order, with input_col exactly ["match_id", "match_date", "opponent", "innings_number", "runs", "balls_faced", "not_out", "legal_balls", "runs_conceded", "wickets"]. Returns one row per innings (batting runs, balls faced, bowling figures) and a final total row with batting total and average and bowling average, economy and strike rate. Use params {}. Do not add group_by.
+
+Player performance questions:
+When the user asks for a player's "performance" in a particular game or in a series, use the player_performance function. A game is one match (identify it by the teams and date, or by venue and date). A series can be a named event or tour (matches.event_name), all matches against one opponent, or matches in a date range (from YYYY-MM-DD to YYYY-MM-DD).
+1. Resolve the player: SELECT player_id, country FROM tier1_career_summary WHERE player_name = '...' AND format = 'test'. If the name matches several players, ask which one in clarifying_question. tier2_match_innings.player_id, tier3_ball_by_ball.batter and tier3_ball_by_ball.bowler all use this player_id.
+2. Find the matches in scope with a scope CTE over matches (filter by date, team1/team2, or event_name). The opponent is CASE WHEN matches.team1 = player_country THEN matches.team2 ELSE matches.team1 END.
+3. Batting rows come from tier2_match_innings for that player_id (runs, balls_faced, not_out). Bowling rows come from tier3_ball_by_ball for that player_id as bowler: legal_balls = COUNT(*) - SUM(wide) - SUM(noball), runs_conceded = SUM(runs_batter + wide + noball), wickets = SUM(CASE WHEN wicket_kind IN ('bowled','caught','lbw','stumped','caught and bowled','hit wicket') THEN 1 ELSE 0 END), grouped by match_id, innings_number. A player's two innings use different innings_number values (0-3 in the match), so join batting and bowling on both match_id and innings_number, and take the union of keys so innings where the player only batted or only bowled are kept.
+4. Pass the resulting columns to player_performance with post_processing, not an outer GROUP BY or SUM.
+
+Example — Ben Stokes's performance in the 2019 Ashes (matches against Australia, 2019-08-01 to 2019-09-30):
+WITH target AS (
+  SELECT player_id, country FROM tier1_career_summary
+  WHERE player_name = 'Ben Stokes' AND format = 'test'
+),
+scope AS (
+  SELECT M.match_id, M.date, M.event_name,
+         CASE WHEN M.team1 = T.country THEN M.team2 ELSE M.team1 END AS opponent
+  FROM matches AS M CROSS JOIN target AS T
+  WHERE (M.team1 = 'Australia' OR M.team2 = 'Australia')
+    AND M.date BETWEEN '2019-08-01' AND '2019-09-30'
+),
+bat AS (
+  SELECT T2.match_id, T2.innings_number, T2.runs, T2.balls_faced, T2.not_out
+  FROM tier2_match_innings AS T2 CROSS JOIN target AS T
+  JOIN scope AS S ON S.match_id = T2.match_id
+  WHERE T2.player_id = T.player_id
+),
+bowl AS (
+  SELECT T3.match_id, T3.innings_number,
+         COUNT(*) - SUM(T3.wide) - SUM(T3.noball) AS legal_balls,
+         SUM(T3.runs_batter + T3.wide + T3.noball) AS runs_conceded,
+         SUM(CASE WHEN T3.wicket_kind IN ('bowled','caught','lbw','stumped','caught and bowled','hit wicket') THEN 1 ELSE 0 END) AS wickets
+  FROM tier3_ball_by_ball AS T3 CROSS JOIN target AS T
+  JOIN scope AS S ON S.match_id = T3.match_id
+  WHERE T3.bowler = T.player_id
+  GROUP BY T3.match_id, T3.innings_number
+),
+keys AS (
+  SELECT B.match_id, B.innings_number FROM bat AS B
+  UNION
+  SELECT BW.match_id, BW.innings_number FROM bowl AS BW
+)
+SELECT K.match_id, S.date AS match_date, S.opponent, K.innings_number,
+       B.runs, B.balls_faced, B.not_out,
+       BW.legal_balls, BW.runs_conceded, BW.wickets
+FROM keys AS K
+JOIN scope AS S ON S.match_id = K.match_id
+LEFT JOIN bat AS B ON B.match_id = K.match_id AND B.innings_number = K.innings_number
+LEFT JOIN bowl AS BW ON BW.match_id = K.match_id AND BW.innings_number = K.innings_number
+ORDER BY S.date, K.match_id, K.innings_number;
+Then post_processing: function "player_performance", input_col ["match_id", "match_date", "opponent", "innings_number", "runs", "balls_faced", "not_out", "legal_balls", "runs_conceded", "wickets"], params "{}". For a single game, keep the same query and replace the scope filter with that match (for example M.date = '2019-08-22' AND M.venue LIKE '%Headingley%', or the two team names and the date).
 
 Order matters for rolling_average, innings_streak_finder, and any other function that reads a sequence of innings. Such a sequence must be one batsman's innings in chronological order: join matches and ORDER BY matches.date, match_id, innings_number. Never order by match_id or season alone: match_id starts with team names, not the date, and season does not break matches into a reliable chronological sequence. Never run these functions over innings from several players at once: pooling players interleaves unrelated innings and produces meaningless streaks and averages. If the question asks for a streak or rolling average but does not name the batsman, do not guess. Leave "sql" absent and ask which batsman in "clarifying_question". If it asks for a record across all batsmen (for example "who has the longest streak?"), none of the available functions can rank players, so explain that in "clarifying_question" instead of returning one pooled sequence.
 

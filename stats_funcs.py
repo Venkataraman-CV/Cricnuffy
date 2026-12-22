@@ -182,3 +182,111 @@ def wicket_haul_rate(wickets, minimum=3):
         return None
     cutoff = float(minimum)
     return round((sum(1 for w in values if w >= cutoff) / len(values)) * 100, 2)
+
+
+def _overs(legal_balls):
+    """Cricket overs notation: 12.1 means 12 overs and 1 ball."""
+    if legal_balls is None:
+        return ""
+    balls = int(legal_balls)
+    return f"{balls // 6}.{balls % 6}"
+
+
+def _rate(numerator, denominator, scale=1.0):
+    """Rounded ratio, or '' when it cannot be computed."""
+    if denominator in (None, 0):
+        return ""
+    return round(numerator * scale / denominator, 2)
+
+
+_ORDINALS = {1: "1st innings", 2: "2nd innings", 3: "3rd innings", 4: "4th innings"}
+
+
+def player_performance(match_id, match_date, opponent, innings_number,
+                       runs, balls_faced, not_out,
+                       legal_balls, runs_conceded, wickets):
+    """Summarise one player's batting and bowling in a match or series.
+
+    Takes one row per innings the player batted or bowled. Returns a table with
+    one row per innings (batting runs, balls faced, bowling figures) and a final
+    total row with the batting total/average and bowling average, economy and
+    strike rate across all rows.
+    """
+    rows = list(zip(
+        match_id, match_date, opponent, innings_number,
+        runs, balls_faced, not_out, legal_balls, runs_conceded, wickets,
+    ))
+    if not rows:
+        return None
+
+    # Label the player's innings in each match in order (1st, 2nd, ...).
+    order_by_match = {}
+    for i, row in enumerate(rows):
+        order_by_match.setdefault(row[0], []).append(i)
+    innings_label = [""] * len(rows)
+    for indexes in order_by_match.values():
+        indexes.sort(key=lambda i: (rows[i][3] is None, rows[i][3]))
+        for position, i in enumerate(indexes, start=1):
+            innings_label[i] = _ORDINALS.get(position, f"{position}th innings")
+
+    output = []
+    total_runs = 0
+    total_balls_faced = 0
+    dismissals = 0
+    batted = False
+    total_legal_balls = 0
+    total_runs_conceded = 0
+    total_wickets = 0
+    bowled = False
+
+    for i, row in enumerate(rows):
+        (_match_id, date, opp, _innings, r, bf, no,
+         balls, conceded, wkts) = row
+
+        has_bat = r is not None or bf is not None
+        has_bowl = balls is not None or conceded is not None or wkts is not None
+
+        if has_bat:
+            batted = True
+            total_runs += r or 0
+            total_balls_faced += bf or 0
+            if no == 0:
+                dismissals += 1
+        if has_bowl:
+            bowled = True
+            total_legal_balls += balls or 0
+            total_runs_conceded += conceded or 0
+            total_wickets += wkts or 0
+
+        output.append({
+            "match_date": date,
+            "opponent": opp,
+            "innings": innings_label[i],
+            "batting_runs": r if has_bat else "",
+            "balls_faced": bf if has_bat else "",
+            "not_out": ("Yes" if no else "No") if has_bat else "",
+            "bowling_overs": _overs(balls) if has_bowl else "",
+            "bowling_runs_conceded": conceded if has_bowl else "",
+            "bowling_wickets": wkts if has_bowl else "",
+            "batting_average": "",
+            "bowling_average": "",
+            "bowling_economy": "",
+            "bowling_strike_rate": "",
+        })
+
+    output.append({
+        "match_date": "Series total" if len(order_by_match) > 1 else "Match total",
+        "opponent": "",
+        "innings": "",
+        "batting_runs": total_runs if batted else "",
+        "balls_faced": total_balls_faced if batted else "",
+        "not_out": "",
+        "bowling_overs": _overs(total_legal_balls) if bowled else "",
+        "bowling_runs_conceded": total_runs_conceded if bowled else "",
+        "bowling_wickets": total_wickets if bowled else "",
+        "batting_average": _rate(total_runs, dismissals) if batted else "",
+        "bowling_average": _rate(total_runs_conceded, total_wickets) if bowled else "",
+        "bowling_economy": _rate(total_runs_conceded, total_legal_balls, 6.0) if bowled else "",
+        "bowling_strike_rate": _rate(total_legal_balls, total_wickets, 1.0) if bowled else "",
+    })
+    return output

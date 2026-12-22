@@ -25,6 +25,7 @@ function_registry = {
     "bowling_consistency_index": st.bowling_consistency_index,
     "dot_ball_share": st.dot_ball_share,
     "wicket_haul_rate": st.wicket_haul_rate,
+    "player_performance": st.player_performance,
 }
 
 

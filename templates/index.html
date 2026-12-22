@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cricnuffy — Test cricket statistics</title>
+<title>Cricnuffy: Test cricket statistics</title>
 <link rel="stylesheet" href="{{ asset_url('style.css') }}">
 {% if result and result.chart_options %}
 <script src="{{ url_for('plotly_js') }}"></script>
@@ -18,7 +18,7 @@
     <span class="visually-hidden">Cricnuffy</span>
     <span class="flipboard" aria-hidden="true" data-word="CRICNUFFY">Cricnuffy</span>
   </h1>
-  <p class="masthead__sub">Career records and innings-by-innings figures, drawn from the match archive.</p>
+  <p class="masthead__sub">Career records and innings-by-innings figures.</p>
   <p class="masthead__ornament" aria-hidden="true">&#10086;</p>
 </header>
 
@@ -174,7 +174,7 @@
     </svg>
     <p class="loader__text">
       <span class="loader__title">Fetching the figures</span>
-      <span class="loader__hint">Reading the match archive. This takes a few seconds.</span>
+      <span class="loader__hint">Reading the records. This takes a few seconds.</span>
     </p>
   </section>
 
@@ -271,7 +271,7 @@
 
       <form class="correction" method="post" action="{{ url_for('ask') }}">
         <input type="hidden" name="question" value="{{ question }}">
-        <label for="correction">This looks wrong — what should change?</label>
+        <label for="correction">This looks wrong. What should change?</label>
         <div class="correction__row">
           <input id="correction" type="text" name="correction" size="60">
           <button type="submit">Rerun with correction</button>
@@ -283,8 +283,7 @@
 </main>
 
 <footer class="colophon">
-  <span>Cricnuffy — Test cricket statistics</span>
-  <span>Compiled from the match archive.</span>
+  <span>Cricnuffy: Test cricket statistics</span>
 </footer>
 
 </div>

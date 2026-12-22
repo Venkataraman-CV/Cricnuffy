@@ -202,7 +202,7 @@ def answer_question(user_question):
             result["message"] = query_plan.clarifying_question
             return result
         if query_plan.sql is None:
-            result["message"] = "No SQL was produced and no clarifying question either — check the prompt."
+            result["message"] = "No SQL was produced and no clarifying question either. Check the prompt."
             return result
 
         if reminders < MAX_REMINDERS and _needs_summary_sql(user_question, query_plan.sql):
